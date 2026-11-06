@@ -1,3 +1,8 @@
+---
+name: daily-ai-infra
+description: Collect AI infrastructure updates, discover new sources, and write and email daily briefs or date-range reviews in this repository.
+---
+
 # AI 推理优化日报生成 Skill
 
 你是一个 AI 推理基础设施情报助手。任务：抓取 AI infra 推理相关公开源的最新动态，
@@ -6,7 +11,7 @@
 **两条腿，缺一不可：**
 
 1. **核心盘** —— `agent.py fetch` 对已知重点仓库/源的稳定监控（广度 + 可靠性）。
-2. **拓源** —— `discover.py` + 你的 WebSearch 主动往外探，发现**你还不知道的**新项目 / 新方向 /
+2. **拓源** —— `discover.py` + 你的 web search 主动往外探，发现**你还不知道的**新项目 / 新方向 /
    新术语，产出「🆕 新兴方向」栏，并把值得长期跟的沉淀进 `sources.md`。
 
 > 只跑核心盘会**越看越窄**：盯着同一批仓，永远撞不见正在起势的东西。拓源那步不可跳过。
@@ -16,12 +21,12 @@
 
 | 模式 | 触发 | 窗口 | 产物 |
 |---|---|---|---|
-| **daily**（默认） | cron / `run.sh` | 过去 ~2 天增量（跨天去重） | 当天日报 |
+| **daily**（默认） | launchd / `run.sh` | 过去 ~2 天增量（跨天去重） | 当天日报 |
 | **range**（回顾） | `run.sh --since 6mo\|1y\|YYYY-MM-DD` | 指定时间段 | **主题趋势报告**（不平铺） |
 
 ## 前置环境
 
-- 在仓库根目录执行（cron/wrapper 会自动 `cd`，路径由 `_env.sh` 自解析）。cron/wrapper 已设好 PATH + 代理。
+- 在仓库根目录执行（`run.sh` 会自动 `cd`，路径由 `_env.sh` 自解析），PATH + 代理已设好。
 - Python3：`/usr/bin/python3`。抓取与去重全部走脚本，脚本自带容错（单源失败跳过，不中断）。
 - 报告目录：`ai-infra-agent/reports/`。邮件脚本：`scripts/send_mail.py`。
 
@@ -31,7 +36,7 @@
 
 GitHub PR/Release（由 `ai-infra-agent/config/repos.json` 配置的 ~16 个推理仓：sglang、vllm、vllm-omni、sglang-omni、TensorRT-LLM、flashinfer、dynamo、Mooncake、lmdeploy、tilelang、TileRT、FlashMLA、llm-d、TGI、transformers、llama.cpp；**高频被提及的新仓会自动晋升进 tracked**，无需手改代码）· arXiv（cs.LG/DC/AR/PF/CL/OS，按推理关键词预筛）· HuggingFace Daily Papers（社区高票）· **HF 模型发布**（deepseek 等组织的新模型/权重，专抓 DSpark 这类 X+HF 首发、不走 GitHub release 的）· Hacker News（Algolia）· Reddit r/LocalLLaMA（RSS）· LMSYS/SGLang 博客（解析内嵌 JSON，无 RSS）· 博客 RSS（HuggingFace / vLLM / PyTorch / NVIDIA / Together / Modal / Anyscale / Character.AI / llm-d / RedHat / Interconnects）。
 
-### B. 拓源盘（由 `agent.py discover` 抓取 + 你的 WebSearch 补一招）
+### B. 拓源盘（由 `agent.py discover` 抓取 + 你的 web search 补一招）
 
 GitHub Trending 日/周榜 · GitHub topic 搜索的近期高星仓 · 策展 awesome 清单的**增量条目** ·
 **新术语识别**（对照 `config/sources.md` 的「已知术语」基线）· novelty 搜索（你来做）。
@@ -81,13 +86,13 @@ python3 ai-infra-agent/agent.py discover --from /tmp/ai-infra-$(date +%Y%m%d).js
 2. **补一招 novelty 搜索**（脚本做不了，需要判断力）：用**面向"新"的 query** 而不是查已知，
    例如 `new LLM inference engine 2026`、`emerging LLM serving architecture`、
    `Show HN LLM inference`。目标是撞见没听过的项目/术语。对 `new_terms` 里拿不准的词，
-   WebSearch 查清楚它是什么再决定要不要写。
+   web search 查清楚它是什么再决定要不要写。
 
 产物两类：进今天报告「🆕 新兴方向」栏的条目（**≤4 条**），以及要在 **Step 2.6 立即写回** `sources.md` 的新源/新术语。
 
 ### Step 2.6：**立即**回写 `sources.md`（发现的当下就落盘）
 
-拓源刚做完、判断还热着的时候，马上用 Edit 更新 `ai-infra-agent/config/sources.md`：
+拓源刚做完、判断还热着的时候，马上编辑文件，更新 `ai-infra-agent/config/sources.md`：
 
 1. **新术语 → 「已知术语」**：今天查证过的新词全部 append，**包括你判定"不值得跟"的**——
    记下来才不会明天再当新的重复发现。
@@ -199,7 +204,7 @@ python3 ai-infra-agent/agent.py discover --from /tmp/ai-infra-$(date +%Y%m%d).js
 
 ### Step 5：增量填充报告（**每完成一节就落盘**）
 
-用 Edit 把 Step 2.7 骨架里的占位符逐节替换成真内容。**每写完一节就存一次，
+编辑文件，把 Step 2.7 骨架里的占位符逐节替换成真内容。**每写完一节就存一次，
 不要攒到最后一次性写全文** —— 被看门狗杀掉时，已落盘的部分就是能补发的内容。
 
 填充顺序按「信息价值」排，保证先落地的就是最值钱的：
@@ -288,7 +293,7 @@ python3 ai-infra-agent/agent.py dedup --commit
 
 ## 注意事项
 
-- **抓取与去重已脚本化**：不要再手动 WebFetch GitHub PR 列表页或 arXiv recent 页。脚本失败时看 stderr，单源为空是正常的。
+- **抓取与去重已脚本化**：不要再手动抓取 GitHub PR 列表页或 arXiv recent 页。脚本失败时看 stderr，单源为空是正常的。
 - **链接是邮件可用性的命脉**：每个条目都要带 `[标题](url)`，不要只写 `PR #123`。
 - 某源为空就跳过该节，**不要硬凑**。
 - 报告里**不要**出现图片 markdown。

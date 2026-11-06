@@ -4,7 +4,7 @@
 agent.py fetch 负责「核心盘」——已知仓库的稳定监控。本模块（`agent.py discover`）负责另一条腿：
 **主动往外探**，找你还不知道的项目 / 方向 / 术语，产出「🆕 新兴方向」栏的原料。
 
-三招（都是确定性抓取，可脚本化；第四招 novelty 搜索需要判断力，留给 Claude 的 WebSearch）：
+三招（都是确定性抓取，可脚本化；第四招 novelty 搜索需要判断力，留给 Codex 的 WebSearch）：
 
   1. trending    — GitHub Trending 日榜/周榜里 AI-infra 相关、且不在 tracked 里的仓
   2. awesome_new — 策展 awesome 列表相对上次快照的**新增条目**（别人整理的新方向，廉价高质）
@@ -304,7 +304,7 @@ def fetch_awesome_new(cfg: dict, state: dict, tracked: set[str], ignore: set[str
 def extract_new_terms(payload: dict, known: set[str], limit: int = 25) -> list[dict]:
     """从今天抓到的标题/摘要里挑出「不在已知术语表」的词 —— 新方向的信号。
 
-    只做粗筛（频次 + 停用词 + 已知表），最终判断交给 Claude：脚本给候选，模型定性质。"""
+    只做粗筛（频次 + 停用词 + 已知表），最终判断交给 Codex：脚本给候选，模型定性质。"""
     docs: list[tuple[str, str]] = []   # (text, url)
     for key, val in (payload or {}).items():
         if not isinstance(val, list):

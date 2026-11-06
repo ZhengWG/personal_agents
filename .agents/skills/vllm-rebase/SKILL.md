@@ -1,3 +1,8 @@
+---
+name: vllm-rebase
+description: Resolve conflicts from the daily vLLM rebase rehearsal in isolated worktrees and write the analysis in its generated report.
+---
+
 # vllm-rebase — 每日 rebase 演练的分析步骤
 
 `vllm-rebase-agent/run.sh` 已经把**机械部分**跑完了：抓远端、开隔离 worktree、

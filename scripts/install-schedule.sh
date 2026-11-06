@@ -9,7 +9,7 @@
 # 约定：<agent目录>/run.sh 是该 agent 的入口。label = local.<agent目录名>。
 #
 # 为什么用 launchd 而不是 crontab：
-#   1. macOS 的 cron 需要给 /usr/sbin/cron 开 Full Disk Access，否则读不到 ~/.claude/ 凭证；
+#   1. macOS 的 cron 需要给 /usr/sbin/cron 开 Full Disk Access，否则读不到 ~/.codex/ 凭证；
 #      launchd agent 以登录会话身份跑，天然有权限。
 #   2. 到点时机器在睡眠 → cron **直接丢掉这一次**；launchd 会在唤醒后补跑。
 #   3. launchd 原生管 stdout/stderr 重定向和失败退出码。
@@ -57,8 +57,8 @@ esac
 chmod +x "$RUNNER"
 [ -f "$HOME/.config/ai-infra-agent/mail.env" ] \
   || echo "⚠️  ~/.config/ai-infra-agent/mail.env 不存在——装完也发不出邮件"
-command -v claude >/dev/null 2>&1 \
-  || echo "⚠️  PATH 里没有 claude CLI（run.sh 会自己加 ~/.local/bin，但先确认装过）"
+command -v codex >/dev/null 2>&1 \
+  || echo "⚠️  PATH 里没有 codex CLI（run.sh 会自己加 ~/.local/bin，但先确认装过）"
 
 mkdir -p "$HOME/Library/LaunchAgents" "$REPO/logs"
 

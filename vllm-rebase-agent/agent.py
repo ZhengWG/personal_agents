@@ -9,7 +9,7 @@
     agent.py status                 # 看配置 + 上一轮结果摘要
     agent.py playbook               # 只把各仓库的 skill 抠到 state/playbook/
 
-只做机械动作，不做判断。冲突怎么解由 Claude 读 state/playbook/ 里的
+只做机械动作，不做判断。冲突怎么解由 Codex 读 state/playbook/ 里的
 ant-release-rebase skill 决定，追加到报告的「分析与建议」一节。
 """
 import argparse
@@ -93,9 +93,9 @@ def _run_one(cfg, repo_cfg, skip_fetch=False):
 
 
 def _keep_analysis(target, body):
-    """render 重写整个报告，Claude 已填的「分析与建议」要原样留住。
+    """render 重写整个报告，Codex 已填的「分析与建议」要原样留住。
 
-    run.sh 在 claude 结束后还会无条件 render 一次刷新事实部分，少了这一步
+    run.sh 在 codex 结束后还会无条件 render 一次刷新事实部分，少了这一步
     就会把当轮刚写好的分析冲成占位符（10-09 到 10-13 每天都发生）。
     """
     if not os.path.exists(target):
@@ -106,7 +106,8 @@ def _keep_analysis(target, body):
     if not sep:
         return body
     kept = kept.strip()
-    if not kept or kept == report.ANALYSIS_PLACEHOLDER:
+    if not kept or kept in (report.ANALYSIS_PLACEHOLDER,
+                            report.ANALYSIS_PLACEHOLDER.replace("Codex", "Claude")):
         return body
     head, sep, _ = body.partition(report.ANALYSIS_MARKER)
     if not sep:
@@ -133,13 +134,13 @@ def cmd_render(args):
 
 
 def cmd_push(args):
-    """把解完冲突的候选树推上去 —— run.sh 在 claude 正常结束后调这一步。
+    """把解完冲突的候选树推上去 —— run.sh 在 codex 正常结束后调这一步。
 
     和 run 阶段的推送是两回事：那一步只能推"机械重放就干净"的任务，而
-    daily/release 从来没干净过。这一步推的是人（Claude）解完之后的产物，
+    daily/release 从来没干净过。这一步推的是人（Codex）解完之后的产物，
     所以闸门更严：除了验收全过，还要求没有交人工、没有低自信解法。
 
-    不可逆的一步放在 run.sh 里由脚本调用，而不是让 claude 自己推 ——
+    不可逆的一步放在 run.sh 里由脚本调用，而不是让 codex 自己推 ——
     解冲突的和决定推不推的不该是同一个。
     """
     cfg = paths.load_config()
@@ -422,7 +423,7 @@ def main():
     notify.add_argument("--quiet-when-clean", action="store_true", help="全绿就不打扰")
     notify.set_defaults(func=cmd_notify)
 
-    push = sub.add_parser("push", help="推解完冲突的候选树（run.sh 在 claude 成功后调）")
+    push = sub.add_parser("push", help="推解完冲突的候选树（run.sh 在 codex 成功后调）")
     push.add_argument("--task", action="append", help="只推指定任务（可重复）")
     push.add_argument("--dry-run", action="store_true", help="只列出推/不推和原因")
     push.set_defaults(func=cmd_push)

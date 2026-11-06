@@ -1,14 +1,14 @@
 # 共享运行环境 —— 被各 agent 的 run.sh source（daily 和 --since range 两种模式都走它）。
 #
 # 为什么不 `source ~/.zshrc`：那是交互式 zshrc（oh-my-zsh 等），在非交互 shell 下会中途
-# 中断，导致后面的 export 没设上，claude 直连 api.anthropic.com 触发 403。所以显式自包含。
+# 中断，导致后面的 PATH / 代理没设上。所以显式自包含。
 #
 # 本文件只设环境、不执行业务逻辑，也不 set -e（由调用方决定）。
 
 # 仓库根 = 本文件所在目录的上一级。zsh 里 source 时 $0 就是被 source 的文件路径。
 REPO="${0:A:h:h}"
 
-# --- claude CLI ---
+# --- codex CLI ---
 export PATH="$HOME/.local/bin:$PATH"
 
 # --- node（npm 全局包要用；当前没有 agent 依赖它，留着给以后加的 agent）---
@@ -36,7 +36,7 @@ done
 unset _d
 
 # --- 代理 ---
-# 本区域直连 claude API 会 403，必须走本地 Clash。交互式 shell 里并没有设这些变量，
+# 定时任务沿用本地 Clash 访问外网。交互式 shell 里并没有设这些变量，
 # 所以这里是唯一来源，不是"补一份"。
 PROXY_PORT="${PROXY_PORT:-7897}"
 export HTTPS_PROXY="${HTTPS_PROXY:-http://127.0.0.1:${PROXY_PORT}}"
@@ -72,18 +72,23 @@ fi
 # 返回 0 = 通。调用方自己决定失败时怎么告警（发邮件 / 弹通知 / 直接退出）。
 proxy_ok() { nc -z -G3 127.0.0.1 "$PROXY_PORT" 2>/dev/null; }
 
-# --- 带看门狗跑 claude ---
+# --- 带看门狗跑 codex ---
 # 不用 `timeout`：那是 Homebrew coreutils 的命令，launchd 的干净 PATH 里没有。
-# 用法：run_claude <超时秒数> <prompt>；返回 claude 的退出码。
+# 用法：run_codex <超时秒数> <prompt>；返回 codex 的退出码。
 # 瞬时网络错误 —— 重试有意义。**故意不含** session limit（等几十秒没用）
 # 和看门狗 kill（rc=137，重试只会再挂一次）。
-CLAUDE_RETRYABLE='ECONNRESET|ETIMEDOUT|EPIPE|socket hang up|Unable to connect to API|fetch failed|network error'
+CODEX_RETRYABLE='ECONNRESET|ETIMEDOUT|EPIPE|socket hang up|Unable to connect to API|fetch failed|network error|stream disconnected|error sending request|connection reset'
 
-run_claude() {
+run_codex() {
   local secs="$1" prompt="$2" out rc attempt
-  out="$(mktemp -t runclaude)" || return 1
+  command -v codex >/dev/null 2>&1 || { echo "[run_codex] codex CLI not found" >&2; return 127; }
+  prompt="Read AGENTS.md and follow the task skill. Write reports and final summaries in Chinese; use English for terminal commands and prompts. ${prompt}"
+  out="$(mktemp -t runcodex)" || return 1
   for attempt in 1 2; do
-    claude --print --dangerously-skip-permissions -p "$prompt" > "$out" 2>&1 &
+    # worktree / NAS / 本机配置在仓库外，沿用原自动化的完整访问范围。
+    # 模型与推理配置沿用本机 Codex；日报查最新消息需显式启用 live search。
+    codex --ask-for-approval never --search exec --sandbox danger-full-access \
+      --cd "$REPO" --color never "$prompt" </dev/null > "$out" 2>&1 &
     local cp=$!
     # 用 `&&` 而不是 `;`：这样杀掉 sleep（想提前取消看门狗）不会误触发 kill。
     # 写成 `;` 时 sleep 一退出，子 shell 就立刻执行下一条 kill -9，等于把
@@ -92,15 +97,15 @@ run_claude() {
     local wd=$!
     wait "$cp"; rc=$?
     # 取消看门狗要先杀 sleep、再杀子 shell。只 kill "$wd" 的话 sleep 会被
-    # init 收养（PPID=1）继续跑满 secs 秒 —— claude 秒级失败时就留下一个
+    # init 收养（PPID=1）继续跑满 secs 秒 —— codex 秒级失败时就留下一个
     # sleep 3600 挂在系统上。顺序反过来不行：子 shell 先死，sleep 就没父进程
     # 可查了。sleep 被杀后 `&&` 短路，那条 kill -9 也不会执行。
     pkill -P "$wd" 2>/dev/null
     kill "$wd" 2>/dev/null
     cat "$out"
     [ "$rc" -eq 0 ] && break
-    if [ "$attempt" -eq 1 ] && grep -qiE "$CLAUDE_RETRYABLE" "$out"; then
-      echo "[run_claude] 检测到瞬时网络错误（rc=${rc}），60 秒后重试一次"
+    if [ "$attempt" -eq 1 ] && [ "$rc" -lt 128 ] && grep -qiE "$CODEX_RETRYABLE" "$out"; then
+      echo "[run_codex] 检测到瞬时网络错误（rc=${rc}），60 秒后重试一次"
       sleep 60
       continue
     fi

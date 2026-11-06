@@ -1,6 +1,6 @@
-"""分诊结论的落盘：Claude 每判一个 issue 调一次 `agent.py triage add`。
+"""分诊结论的落盘：Codex 每判一个 issue 调一次 `agent.py triage add`。
 
-为什么不让 Claude 直接写 JSON：要校验（issue 在不在今天的候选里、卡数超没超上限），
+为什么不让 Codex 直接写 JSON：要校验（issue 在不在今天的候选里、卡数超没超上限），
 而且 `--fix` 模式要从这里取默认卡数和模型，格式错一个字段就是第二天修复时才炸。
 """
 from . import paths

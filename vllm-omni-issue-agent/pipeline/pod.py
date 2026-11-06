@@ -479,7 +479,7 @@ def _push_pack(st, wt, args, data, name):
 def sync(cfg, st, fix):
     """把 worktree 当前的样子原样搬进 pod 里的仓库，**不依赖 pod 能连上 GitHub**。
 
-    Claude 改一行就能测一行，不用为了测试先提交。pod 到 github.com 时通时断（#9233 那轮
+    Codex 改一行就能测一行，不用为了测试先提交。pod 到 github.com 时通时断（#9233 那轮
     443 超时了大半），GitHub 只当加速：快照相对 base 的增量、以及 base 那棵树里 pod 缺的
     blob（它是 blobless clone），都由 Mac 打成 pack 传过去。pod 连 base 都没有时（NAS 上的
     clone 从没建成、又连不上 GitHub）才传整段历史。

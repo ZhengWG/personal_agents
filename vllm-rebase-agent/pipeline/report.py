@@ -1,7 +1,7 @@
 """把一轮演练的结构化结果渲染成人能看的 Markdown。
 
-报告分两半：**事实**（本文件生成，纯机械，claude 挂了也有）和
-**分析**（Claude 按 ant-release-rebase skill 追加到末尾的占位区）。
+报告分两半：**事实**（本文件生成，纯机械，codex 挂了也有）和
+**分析**（Codex 按 ant-release-rebase skill 追加到末尾的占位区）。
 分开的理由：事实部分必须每天都在，判断部分允许缺失。
 """
 import re
@@ -25,7 +25,7 @@ STATUS_TEXT = {
 }
 
 ANALYSIS_MARKER = "<!-- claude-analysis -->"
-ANALYSIS_PLACEHOLDER = "_（这一节由 Claude 按 ant-release-rebase skill 填写；为空说明这一轮没跑到分析步骤。）_"
+ANALYSIS_PLACEHOLDER = "_（这一节由 Codex 按 ant-release-rebase skill 填写；为空说明这一轮没跑到分析步骤。）_"
 
 
 def _badge(status):

@@ -1,7 +1,7 @@
 # vllm-omni-issue-agent
 
 每天下午扫一遍 [vllm-project/vllm-omni](https://github.com/vllm-project/vllm-omni/issues)
-新开的 bug，筛出**还没人认领**的，让 Claude 判断哪些值得修、在 H20 上能不能复现、要几张卡。
+新开的 bug，筛出**还没人认领**的，让 Codex 判断哪些值得修、在 H20 上能不能复现、要几张卡。
 挑中了再手动让它修：拉本地分支、起 GPU pod 占卡、复现、修、写回归测试。
 
 **只到本地分支为止**：不推送、不在 GitHub 上评论 / 认领 / 开 PR。上游的
@@ -14,7 +14,7 @@
 |---|---|---|
 | 谁触发 | launchd，每天 15:00 | 你手动 |
 | 机械部分 | `agent.py scan`：搜 issue → 读 timeline 判认领 | `agent.py fix start`：开分支 + 隔离 worktree |
-| Claude 做什么 | 读全文、去代码里找落点、`triage add` 下结论 | 起 pod 占卡 → 装环境拉模型 → 复现 → 修 → 测 → 本地提交 |
+| Codex 做什么 | 读全文、去代码里找落点、`triage add` 下结论 | 起 pod 占卡 → 装环境拉模型 → 复现 → 修 → 测 → 本地提交 |
 | GPU | 不碰 | 最多 `max_cards`（4）张，跑完删 pod |
 | 产物 | `reports/<日期>.md` + 通知 | 本地分支 `issue-fix/<号>-<slug>` + `reports/fix-<号>.md` + 通知 |
 
@@ -45,7 +45,7 @@ cd ~/.cache/vllm-omni-issue-agent/issue-9242        # 接着改
 | 认领已过期 | 有人认领过，但超过 14 天没 PR |
 | 未认领 | 以上都没有 |
 
-下游 fork / 别的项目的 PR 提到它不算认领。正文里作者自己说要提 PR 的，扫描不查，交给 Claude 读全文时判断。
+下游 fork / 别的项目的 PR 提到它不算认领。正文里作者自己说要提 PR 的，扫描不查，交给 Codex 读全文时判断。
 未认证的 GitHub API 每小时 60 次，timeline 每轮最多读 30 个；扫描顺手把每个 issue 的全文和评论落到
 `state/issues/<号>.md`，分诊直接读，不再逐个调 API。想放开限制就放一个只读 token 到
 `~/.config/personal-agents/github.env`（所有 agent 共用，由 `scripts/_env.sh` 加载，坏 token 会自动弃用）。
@@ -96,12 +96,12 @@ run.sh                         环境 + 降级兜底 + 修复结束必删 pod（
  ├─ agent.py scan / render / triage / notify       分诊的机械部分
  │    pipeline/gh.py             GitHub 只读查询 + 认领判断（HTTP 借 ai-infra-agent/pipeline/http.py）
  │    pipeline/scan.py           搜 + 读 timeline → state/candidates.json
- │    pipeline/triage.py         Claude 的结论落盘（带校验）→ state/triage.json
- │    pipeline/report.py         渲染报告，保留 Claude 写的分析
+ │    pipeline/triage.py         Codex 的结论落盘（带校验）→ state/triage.json
+ │    pipeline/report.py         渲染报告，保留 Codex 写的分析
  ├─ agent.py fix …              pipeline/fix.py：分支 / worktree / 带闸门的提交
  ├─ agent.py pod …              pipeline/pod.py：建删 pod、挑卡占卡、同步代码、后台命令
  │    pipeline/pod_helper.py     拷进 pod 里跑：占卡进程、后台 runner、日志
- └─ claude + .claude/skills/vllm-omni-issue.md     判断部分
+ └─ codex + .agents/skills/vllm-omni-issue/SKILL.md     判断部分
 ```
 
 ## 占卡是怎么做的
@@ -110,13 +110,13 @@ pod 走借卡模式（card-num 0）：调度器不知道我们用哪几张卡，
 
 1. `pod up` 建好 pod 后用 `nvidia-smi` 实测，挑显存 < 1GiB 的卡，**立刻**起一个 torch
    进程把这几张卡的显存占满（留 1.5GiB 余量）。实际占到不足 85% 的说明刚被别人抢了一部分，换卡重来。
-2. 拉模型、装环境、Claude 读代码想方案的时候都占着。
+2. 拉模型、装环境、Codex 读代码想方案的时候都占着。
 3. `pod run --gpu` 跑 GPU 命令前放掉，命令一结束马上占回来（先占回再报告结束，下一条命令不会和它抢）。
 4. run.sh 收尾删 pod（看门狗 kill、Ctrl-C 也会走 trap）；`--keep-pod` 时只放卡不删。
 
 ## 八个反直觉的坑（改代码前先看）
 
-1. **kubectl 不能带代理变量**。`_env.sh` 设了 `HTTPS_PROXY`（claude 要），而 apiserver 在
+1. **kubectl 不能带代理变量**。`_env.sh` 设了 `HTTPS_PROXY`（codex 要），而 apiserver 在
    一个不在 `NO_PROXY` 里的内网域名下 —— 带着就绕去本地 Clash。`pod._kube_env()` 一律剥掉。
 2. **`--request-timeout` 对 exec 是整条流的时限**。给 exec 加 60s 会把占卡（torch 初始化 4 张卡要几十秒）
    和同步掐断。exec 只用进程超时兜底，其它 kubectl 照 skill 加 60s。

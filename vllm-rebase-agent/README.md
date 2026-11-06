@@ -27,7 +27,7 @@ rebase，就会在最赶的时候撞上积攒了几个月的上游重构。更�
 |---|---|---|
 | 遇到冲突 | 记下来 `--skip` 继续 | 停下来，等解完再走 |
 | 图什么 | **一轮看全冲突面** | 产出一棵**完整**的候选分支 |
-| 谁来跑 | 纯脚本，确定性 | Claude 按 playbook 逐个解 |
+| 谁来跑 | 纯脚本，确定性 | Codex 按 playbook 逐个解 |
 | 产物 | 事实报告 | 本地候选分支（**不推送**） |
 
 每天两遍都跑：先 radar 拿全景，再 resolve 逐个解。
@@ -104,7 +104,7 @@ run.sh                       环境 + 降级兜底（不碰数据）
  │    pipeline/tasks.py        三个任务的执行 + diff-of-diffs 对齐
  │    pipeline/verify.py       产物体检（也是推送的唯一闸门）
  │    pipeline/report.py       渲染 Markdown
- ├─ claude + .claude/skills/vllm-rebase.md    判断部分：每个冲突该怎么解
+ ├─ codex + .agents/skills/vllm-rebase/SKILL.md    判断部分：每个冲突该怎么解
  └─ agent.py notify          macOS 通知
 ```
 
@@ -167,11 +167,11 @@ omni 的三个引擎修复只在 `ant/releases/v0.26.0`——都是人工逐个�
   要开推送，把它改成 `true`；三道闸依次是：全局开关 → 任务的 `push.enabled` →
   结果必须 `clean` **且**体检全过。force 推送一律用带期望值的
   `--force-with-lease=ref:sha`，裸 `--force` 从来不用。
-- Claude **只能**在 `~/.cache/vllm-rebase-agent/` 的 worktree 里解冲突，不许碰主 checkout、
+- Codex **只能**在 `~/.cache/vllm-rebase-agent/` 的 worktree 里解冲突，不许碰主 checkout、
   不许 push、不许手跑 `git rebase --continue/--skip/--abort`（绕过 `agent.py resolve`
   就意味着解法的依据不会被记录，报告里成了没人能复核的黑历史）。
-  见 `.claude/skills/vllm-rebase.md` 的「绝对不要做的事」。
-- claude 被看门狗 kill 时，`run.sh` 会 `resolve abort` 清掉半成品树，
+  见 `.agents/skills/vllm-rebase/SKILL.md` 的「绝对不要做的事」。
+- codex 被看门狗 kill 时，`run.sh` 会 `resolve abort` 清掉半成品树，
   否则第二天 `resolve start` 一上来就失败。
 
 ## 降级策略
@@ -179,7 +179,7 @@ omni 的三个引擎修复只在 `ant/releases/v0.26.0`——都是人工逐个�
 | 级别 | 情况 | 结果 |
 |---|---|---|
 | L1 | radar + 解冲突 + 分析都跑完 | 完整报告 + 候选分支 |
-| L2 | radar 跑完，代理不通或 Claude 中途挂了 | 事实报告仍在；半成品 worktree 已清理 |
+| L2 | radar 跑完，代理不通或 Codex 中途挂了 | 事实报告仍在；半成品 worktree 已清理 |
 | L3 | `agent.py run` 自己失败 | 告警通知 + 日志 |
 
-全绿的那天不劳烦 Claude，直接发通知。
+全绿的那天不劳烦 Codex，直接发通知。

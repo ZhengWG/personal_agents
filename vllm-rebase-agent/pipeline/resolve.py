@@ -1,8 +1,8 @@
-"""逐个解冲突的会话引擎 —— 给 Claude 用的"一步一停"接口。
+"""逐个解冲突的会话引擎 —— 给 Codex 用的"一步一停"接口。
 
 和 tasks.py 的 radar 模式是**两回事，不互相替代**：
   radar   （tasks.py）遇到冲突就记下来 `--skip` 往下走，图的是一轮看全冲突面；
-  resolve （本文件）  一次停一个冲突，等 Claude 解完再走，图的是产出一棵**完整**的候选树。
+  resolve （本文件）  一次停一个冲突，等 Codex 解完再走，图的是产出一棵**完整**的候选树。
 
 为什么非要有完整的树：delta 对齐（diff-of-diffs）只有在 rebase 真正跑完时才有意义。
 radar 模式下报出来的差异永远被"我主动 skip 掉的那些 patch"占满 —— 实测 vllm-ant
@@ -119,7 +119,7 @@ def _onto(repo_cfg, task, wt):
 
 
 def _conflict_view(wt, sess):
-    """当前停在哪儿、要解什么 —— Claude 每一步读的就是这个。"""
+    """当前停在哪儿、要解什么 —— Codex 每一步读的就是这个。"""
     kind = sess["kind"]
     entries = g.conflict_entries(wt, "merge" if kind == "merge" else "rebase")
     head = g.rebase_head(wt) if kind == "rebase" else None
@@ -208,7 +208,7 @@ def start(cfg, repo_name, task_name, source=None, force=False, onto=None):
 
     # 锁：两个进程同时对一棵 worktree 做 reset --hard 会互相冲掉进度（09-23 真撞上过：
     # 手工 resolve 和 launchd 那轮同时跑，状态文件被覆盖）。持锁进程还活着就拒绝。
-    # 锁的主人是调用 agent.py 的父进程链上的长寿进程 —— 用 PPID（Claude/shell），
+    # 锁的主人是调用 agent.py 的父进程链上的长寿进程 —— 用 PPID（Codex/shell），
     # 因为每次 `agent.py resolve ...` 都是一个新的短命 python 进程。
     _check_lease(force)
     wt = repo_cfg["worktree"]
