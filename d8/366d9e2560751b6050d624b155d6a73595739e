@@ -1,0 +1,25 @@
+AGENTS.md
+  s_5b8d66562300a3::t_e4b34cf251d552 90
+scripts/_env.sh
+  s_5b8d66562300a3::t_e4b34cf251d552 89,91
+scripts/tests/test_env.py
+  s_5b8d66562300a3::t_e4b34cf251d552 64-67
+README.md
+  s_5b8d66562300a3::t_e4b34cf251d552 112-113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "d8366d9e2560751b6050d624b155d6a73595739e",
+  "prompts": {},
+  "sessions": {
+    "s_5b8d66562300a3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1b019-b717-7fd1-a5a7-d92a36685e51",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "ZhengWG <zwg0606@gmail.com>"
+    }
+  }
+}
