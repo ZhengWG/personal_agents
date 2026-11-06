@@ -1,0 +1,35 @@
+ai-infra-agent/config/repos.json
+  s_db27555f20a7f5::t_b1aa5525078cdd 144-153,166-171
+ai-infra-agent/config/sources.md
+  s_db27555f20a7f5::t_2253f5f22e0c45 55,139-194,205-206,215,229,231-236,437-523
+ai-infra-agent/run.sh
+  s_4c8fd6387d272d::t_e1da53201da9ea 100-104
+ai-infra-agent/state/discover.json
+  s_db27555f20a7f5::t_bae03fac52075d 182,185
+ai-infra-agent/state/seen.json
+  s_db27555f20a7f5::t_07104bce8cc5ed 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "f51f332003fc1999b20f13d166ef9368b92bb5c4",
+  "prompts": {},
+  "sessions": {
+    "s_4c8fd6387d272d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1a0d9-5025-7603-9c67-e697c2cd615a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "ZhengWG <zwg0606@gmail.com>"
+    },
+    "s_db27555f20a7f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "36ea95b4-d570-445f-b339-8519723f8177",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "ZhengWG <zwg0606@gmail.com>"
+    }
+  }
+}
