@@ -1,0 +1,18 @@
+vllm-omni-issue-agent/README.md
+  h_f24678db55a76e 117,129-134,140-142
+vllm-omni-issue-agent/pipeline/fix.py
+  h_f24678db55a76e 40-43
+vllm-omni-issue-agent/pipeline/pod.py
+  h_f24678db55a76e 35,270-272,284-286,446-447,453-462,464-488,490-505,507-509,518-525
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "6a3e9938ea57fb7d82126275413585b5fdef6133",
+  "prompts": {},
+  "humans": {
+    "h_f24678db55a76e": {
+      "author": "ZhengWG <zwg0606@gmail.com>"
+    }
+  }
+}
