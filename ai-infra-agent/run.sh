@@ -97,6 +97,11 @@ commit_dedup() { $PY "$AGENT" dedup --commit 2>&1 || true; }
 
   elif [ "$rc" -eq 0 ] && report_usable; then
     echo "L1 正常完成（邮件由 claude 自己发出）"
+    # BEGIN AI INFRA WEBSITE SYNC
+    if ! /Library/Developer/CommandLineTools/usr/bin/python3 /Users/zheng/Projects/personal_tools/ZhengWG.github.io/tools/ai_infra/sync_reports.py --agent-dir /Users/zheng/Projects/personal_tools/personal_agents/ai-infra-agent --state-dir /Users/zheng/.cache/ai-infra-website-sync --remote git@github.com:ZhengWG/ZhengWG.github.io.git --branch master --report-date "$TODAY"; then
+      echo "AI Infra website sync FAILED; rerun sync_reports.py to retry."
+    fi
+    # END AI INFRA WEBSITE SYNC
 
   elif report_usable; then
     echo "L2 降级：报告已填过内容但 claude 异常退出 (rc=${rc})，补发"
