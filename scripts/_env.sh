@@ -86,8 +86,9 @@ run_codex() {
   out="$(mktemp -t runcodex)" || return 1
   for attempt in 1 2; do
     # worktree / NAS / 本机配置在仓库外，沿用原自动化的完整访问范围。
-    # 模型与推理配置沿用本机 Codex；日报查最新消息需显式启用 live search。
+    # 三个 Agent 统一固定模型与推理强度；日报查最新消息需显式启用 live search。
     codex --ask-for-approval never --search exec --sandbox danger-full-access \
+      --model gpt-6.1-sol --config 'model_reasoning_effort="high"' \
       --cd "$REPO" --color never "$prompt" </dev/null > "$out" 2>&1 &
     local cp=$!
     # 用 `&&` 而不是 `;`：这样杀掉 sleep（想提前取消看门狗）不会误触发 kill。

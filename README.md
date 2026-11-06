@@ -109,8 +109,8 @@ if ! proxy_ok; then ... fi                    # 代理预检
 run_codex 1200 "Follow .agents/skills/<agent>/SKILL.md..."   # 带看门狗调 Codex
 ```
 
-`run_codex` 使用 `codex exec`，固定仓库根目录、启用实时网页搜索，并沿用本机 Codex
-的登录、模型和推理配置。自动任务不等待审批；为访问仓库外的 worktree、NAS 和本机配置，
+`run_codex` 使用 `codex exec`，固定仓库根目录、启用实时网页搜索，模型固定为
+`gpt-6.1-sol`、推理强度为 `high`，登录沿用本机 Codex。自动任务不等待审批；为访问仓库外的 worktree、NAS 和本机配置，
 使用 `danger-full-access`。各任务的写入、推送和 GPU 操作边界仍由 skill 与 `agent.py` 约束。
 入口路径没变，已有 launchd 任务无需重装。
 

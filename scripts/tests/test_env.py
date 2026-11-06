@@ -61,8 +61,10 @@ class CodexRunnerTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual(len(calls), 1)
         args = calls[0]["args"]
-        self.assertEqual(args[:8], ["--ask-for-approval", "never", "--search", "exec",
-                                   "--sandbox", "danger-full-access", "--cd", str(REPO)])
+        self.assertEqual(args[:12], ["--ask-for-approval", "never", "--search", "exec",
+                                    "--sandbox", "danger-full-access", "--model", "gpt-6.1-sol",
+                                    "--config", 'model_reasoning_effort="high"',
+                                    "--cd", str(REPO)])
         self.assertIn('Inspect "quoted text" and $literal;', args[-1])
         self.assertEqual(calls[0]["stdin"], "")
         self.assertIn("stderr captured", proc.stdout)

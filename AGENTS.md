@@ -87,7 +87,7 @@
   连续失败三轮没人发现的（手工验证时 PATH 完整，launchd 下 ossutil 根本找不到）。
 - Node.js 本机是 **Homebrew** 装的（`/opt/homebrew/bin/node`），不是 nvm。`~/.nvm` 不存在。
 - `codex` 是原生 Mach-O 二进制（`~/.local/bin/codex`），**不依赖 node**。
-- `run_codex` 用 `codex exec` 无交互执行，开启 live web search，模型和推理参数沿用本机配置。
+- `run_codex` 用 `codex exec` 无交互执行，开启 live web search，固定 `gpt-6.1-sol`、推理强度 `high`。
 - 别用 `timeout` 命令：那是 Homebrew coreutils 的，干净 PATH 里没有。用 `run_codex`。
 
 ### 本机依赖状态（2026-08-08 核实）
