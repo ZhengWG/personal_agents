@@ -32,6 +32,7 @@ CONTAINER = "main"
 HELD_RATIO = 0.85
 # 其余错误（NotFound / Forbidden / webhook 拒绝）重试也没用
 _TRANSIENT = ("Unable to connect", "i/o timeout", "TLS handshake", "connection refused",
+              "error dialing backend", "unable to upgrade connection",
               "connection reset", "EOF", "context deadline exceeded", "Client.Timeout",
               "etcdserver", "the server is currently unable", "timed out", "Internal error")
 
@@ -266,8 +267,9 @@ def helper(st, args, retries=3, timeout=300):
     return _last_json(_exec(st, ["python3", HELPER] + args, retries=retries, timeout=timeout))
 
 
-def _upload(st, path, data):
-    _exec(st, ["sh", "-c", "mkdir -p %s && cat > %s" % (POD_HOME, path)], data=data, retries=3)
+def _upload(st, path, data, timeout=300):
+    _exec(st, ["sh", "-c", "mkdir -p %s && cat > %s" % (POD_HOME, path)], data=data, retries=3,
+          timeout=timeout)
 
 
 def _write_env(st, local, devices):
@@ -279,6 +281,9 @@ def _write_env(st, local, devices):
         "HF_HOME": local["hf_home"],
         "HF_ENDPOINT": local["hf_endpoint"],
         "HF_HUB_DISABLE_PROGRESS_BARS": "1",
+        # huggingface_hub 1.x 对 Xet 存储的仓库会直连 cas-server.xethub.hf.co 取分块，
+        # 不经过 HF_ENDPOINT 镜像，集群里直接 401（Qwen3-TTS 实测）。关掉走经典 HTTP 下载。
+        "HF_HUB_DISABLE_XET": "1",
         "OMNI_WORK": local["work_dir"],
         "OMNI_REPO": local["work_dir"].rstrip("/") + "/vllm-omni",
         "OMNI_RUNS": local["work_dir"].rstrip("/") + "/runs",
@@ -438,40 +443,70 @@ def _sh(st, script, timeout=600):
                         timeout=timeout))
 
 
-def sync(cfg, st, fix):
-    """把 worktree 当前的样子（含没提交的改动和新文件）原样搬进 pod 里的仓库。
-
-    用临时 index 拍一个快照 commit，不碰 worktree 自己的 index；再打成 bundle 传过去。
-    这样 Claude 改一行就能测一行，不用为了测试先提交。
-    """
-    wt = fix["worktree"]
+def _snapshot(wt):
+    """worktree 当前的样子（含没提交的改动和新文件）拍成一个 commit，不碰 worktree 自己的 index。"""
     with tempfile.TemporaryDirectory() as tmp:
         env = dict(os.environ, GIT_INDEX_FILE=os.path.join(tmp, "index"))
         _git(["read-tree", "HEAD"], wt, env)
         _git(["add", "-A"], wt, env)
         tree = _git(["write-tree"], wt, env)
-        snap = _git(["commit-tree", tree, "-p", "HEAD", "-m", "omni-issue sync snapshot"], wt)
-        _git(["update-ref", "refs/omni-issue/sync", snap], wt)
-        bundle = os.path.join(tmp, "sync.bundle")
-        _git(["bundle", "create", "-q", bundle, "refs/omni-issue/sync", "^" + fix["base"]], wt)
-        # worktree 和主仓库共用 ref，打完包就删，别在用户仓库里留东西
-        _git(["update-ref", "-d", "refs/omni-issue/sync"], wt)
-        with open(bundle, "rb") as fh:
-            data = fh.read()
+    return _git(["commit-tree", tree, "-p", "HEAD", "-m", "omni-issue sync snapshot"], wt)
 
+
+def _git_bytes(args, cwd, data=None):
+    proc = subprocess.run(["git"] + args, cwd=cwd, input=data, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE)
+    if proc.returncode != 0:
+        raise PodError("git %s 失败：%s" % (" ".join(args[:3]), proc.stderr.decode()[-500:]))
+    return proc.stdout
+
+
+def _push_pack(st, wt, args, data, name):
+    """Mac 上打一个自包含（非 thin）的 pack，传进 pod，在仓库**外**建索引再挪进去。
+
+    pod 那份是 partial clone：在仓库里跑 index-pack（`git fetch <bundle>` 内部也是它），
+    查重时会去 promisor 按需拉对象，连不上 GitHub 就整个失败（实测
+    "could not fetch … from promisor remote / index-pack died"）。仓库外不查重。
+    """
+    pack = _git_bytes(["pack-objects", "--stdout", "-q"] + args, wt, data)
+    _upload(st, "%s/%s.pack" % (POD_HOME, name), pack, timeout=1800)
+    _sh(st, 'cd %s && h=$(git index-pack %s.pack) && '
+            'mv %s.pack "$OMNI_REPO/.git/objects/pack/pack-$h.pack" && '
+            'mv %s.idx "$OMNI_REPO/.git/objects/pack/pack-$h.idx"' % (POD_HOME, name, name, name))
+    return len(pack)
+
+
+def sync(cfg, st, fix):
+    """把 worktree 当前的样子原样搬进 pod 里的仓库，**不依赖 pod 能连上 GitHub**。
+
+    Claude 改一行就能测一行，不用为了测试先提交。pod 到 github.com 时通时断（#9233 那轮
+    443 超时了大半），GitHub 只当加速：快照相对 base 的增量、以及 base 那棵树里 pod 缺的
+    blob（它是 blobless clone），都由 Mac 打成 pack 传过去。pod 连 base 都没有时（NAS 上的
+    clone 从没建成、又连不上 GitHub）才传整段历史。
+    """
+    wt, base = fix["worktree"], fix["base"]
+    snap = _snapshot(wt)
     url = "https://github.com/%s.git" % cfg["upstream"]
-    _sh(st, 'mkdir -p "$OMNI_WORK" "$OMNI_RUNS" && cd "$OMNI_WORK" && '
-            '{ [ -d vllm-omni/.git ] || git clone -q --filter=blob:none %s vllm-omni; } && '
-            'cd vllm-omni && git fetch -q origin main && '
-            '{ git cat-file -e %s^{commit} 2>/dev/null || git fetch -q origin %s; }'
-            % (url, fix["base"], fix["base"]), timeout=900)
-    _upload(st, POD_HOME + "/sync.bundle", data)
-    head = _sh(st, 'cd "$OMNI_REPO" && '
-                   'git fetch -q -f %s/sync.bundle refs/omni-issue/sync:refs/omni-issue/sync && '
+    probe = _sh(st, 'mkdir -p "$OMNI_WORK" "$OMNI_RUNS" && cd "$OMNI_WORK" && '
+                    '{ [ -d vllm-omni/.git ] || timeout 300 git clone -q --no-checkout --filter=blob:none '
+                    '%s vllm-omni || { rm -rf vllm-omni; git init -q vllm-omni; }; } && cd vllm-omni && '
+                    '{ timeout 90 git fetch -q origin main 2>/dev/null || echo "@@fetch-failed"; }; '
+                    'if git cat-file -e %s^{commit} 2>/dev/null; then echo "@@has-base"; '
+                    'git rev-list --objects --no-walk --missing=print %s | sed -n "s/^?/@@missing /p"; fi; true'
+                    % (url, base, base), timeout=900)
+    has_base = "@@has-base" in probe
+    missing = [ln.split()[1] for ln in probe.splitlines() if ln.startswith("@@missing ")]
+
+    sent = _push_pack(st, wt, ["--revs"], ("%s\n" % snap + ("^%s\n" % base if has_base else "")).encode(),
+                      "sync")
+    if missing:
+        sent += _push_pack(st, wt, [], ("\n".join(missing) + "\n").encode(), "missing")
+
+    head = _sh(st, 'cd "$OMNI_REPO" && git update-ref refs/omni-issue/sync %s && '
                    'git checkout -q -f --detach refs/omni-issue/sync && git clean -fdq && '
-                   'git log -1 --format="%%h %%s" && git diff --stat %s HEAD | tail -1'
-                   % (POD_HOME, fix["base"]))
-    return {"snapshot": snap[:10], "pod_head": head.strip()}
+                   'git log -1 --format="%%h %%s" && git diff --stat %s HEAD | tail -1' % (snap, base))
+    return {"snapshot": snap[:10], "pod_head": head.strip(), "github": "@@fetch-failed" not in probe,
+            "full_history": not has_base, "filled_blobs": len(missing), "sent_mib": round(sent / 2 ** 20, 1)}
 
 
 PREP = r"""set -eo pipefail
@@ -480,6 +515,14 @@ have=$(python3 -c 'import vllm; print(vllm.__version__)' 2>/dev/null || echo non
 echo "[prep] 上游 main 锁定 vllm ${pin:-?}，镜像里是 ${have}"
 if [ -n "$pin" ] && [ "${have%%+*}" != "$pin" ]; then pip install "vllm==$pin"; fi
 pip install -e .
+# 镜像里没有 pytest-asyncio 等插件，conftest 直接 import 失败。dev extra 太重（ray、funasr…），
+# 只装它钉的 pytest* 那几个。
+python3 - > /tmp/omni-issue/test-reqs.txt <<'PY'
+import tomllib
+dev = tomllib.load(open("pyproject.toml", "rb"))["project"].get("optional-dependencies", {}).get("dev", [])
+print("\n".join(r for r in dev if r.lstrip().lower().startswith("pytest")))
+PY
+[ -s /tmp/omni-issue/test-reqs.txt ] && pip install -r /tmp/omni-issue/test-reqs.txt
 for m in @MODELS@; do
   echo "[prep] 下载 $m 到 $HF_HOME"
   if command -v hf >/dev/null; then hf download "$m"; else huggingface-cli download "$m"; fi
