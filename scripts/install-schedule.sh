@@ -57,8 +57,6 @@ esac
 chmod +x "$RUNNER"
 [ -f "$HOME/.config/ai-infra-agent/mail.env" ] \
   || echo "⚠️  ~/.config/ai-infra-agent/mail.env 不存在——装完也发不出邮件"
-command -v codex >/dev/null 2>&1 \
-  || echo "⚠️  PATH 里没有 codex CLI（run.sh 会自己加 ~/.local/bin，但先确认装过）"
 
 mkdir -p "$HOME/Library/LaunchAgents" "$REPO/logs"
 

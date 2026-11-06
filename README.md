@@ -1,6 +1,6 @@
 # personal_agents
 
-个人自动化 Agent 集合。用 **Codex CLI + launchd** 把重复的日报工作交给 Agent，定时跑、自动发。
+个人自动化 Agent 集合。用 **Codex / Claude CLI + launchd** 把重复的日报工作交给 Agent，定时跑、自动发。
 
 ## 🧩 Agents
 
@@ -19,8 +19,8 @@
 ```
 launchd  (scripts/install-schedule.sh <agent> 安装)
   └─ <agent>/run.sh                      # agent 的唯一入口（daily / --since range）
-       └─ source scripts/_env.sh         # 共享：PATH / 代理 / proxy_ok / run_codex
-            └─ codex exec "Follow .agents/skills/<agent>/SKILL.md..."
+       └─ source scripts/_env.sh         # 共享：PATH / 代理 / proxy_ok / run_agent
+            └─ run_agent → codex exec / claude --print
                    └─ .agents/skills/<agent>/SKILL.md  # 步骤 + 分类规则 + 输出格式（流程真值）
                           ├─ <agent>/agent.py <verb>   # 该 agent 的唯一 CLI（抓取/去重/拓源…）
                           ├─ web search                # 只留需要判断力的部分（novelty 搜索）
@@ -42,14 +42,14 @@ launchd  (scripts/install-schedule.sh <agent> 安装)
 ```
 personal_agents/
 ├── README.md                 # 本文件（索引 + 共享底座）
-├── AGENTS.md                 # 项目级 Codex 指令
+├── AGENTS.md                 # 共用项目指令
 ├── .gitignore                # 屏蔽 logs/ reports/ *.env
 │
 ├── .agents/skills/           # 所有 agent 的任务定义（每个目录一个 SKILL.md）
 ├── logs/                     # 所有 agent 的运行日志
 │
 ├── scripts/                  # 共享底座，只有 3 个文件
-│   ├── _env.sh               #   PATH / 代理 / proxy_ok / run_codex
+│   ├── _env.sh               #   PATH / 代理 / proxy_ok / run_agent
 │   ├── send_mail.py          #   通用 SMTP 发信
 │   └── install-schedule.sh   #   通用 launchd 安装器
 │
@@ -103,16 +103,42 @@ python3 scripts/send_mail.py path/to/report.md
 #!/bin/zsh
 set -uo pipefail
 source "${0:A:h}/../scripts/_env.sh"   # 同时设好 $REPO
+configure_agent "$@" || exit $?
+set -- "${AGENT_ARGS[@]}"
 cd "$REPO" || exit 1
 
 if ! proxy_ok; then ... fi                    # 代理预检
-run_codex 1200 "Follow .agents/skills/<agent>/SKILL.md..."   # 带看门狗调 Codex
+run_agent 1200 "Follow .agents/skills/<agent>/SKILL.md..."   # 带看门狗调所选 Agent
 ```
 
-`run_codex` 使用 `codex exec`，固定仓库根目录、启用实时网页搜索，模型固定为
-`gpt-6.1-sol`、推理强度为 `high`，登录沿用本机 Codex。自动任务不等待审批；为访问仓库外的 worktree、NAS 和本机配置，
-使用 `danger-full-access`。各任务的写入、推送和 GPU 操作边界仍由 skill 与 `agent.py` 约束。
-入口路径没变，已有 launchd 任务无需重装。
+三个入口均支持 `--driver codex|claude`、`--model <模型名>`、`--effort <强度>`。
+默认是 `codex / gpt-6.1-sol / high`；选 Claude 且不指定模型时沿用 Claude CLI 的默认模型。
+配置优先级：命令行 > `AGENT_DRIVER` / `AGENT_MODEL` / `AGENT_EFFORT` 环境变量 >
+`~/.config/personal-agents/runner.env` > 默认值。模型名原样传给所选 CLI，不拆分其中的连字符；
+effort 支持 `low`、`medium`、`high`、`xhigh`、`max`，具体模型是否支持由 CLI 校验。
+
+```bash
+ai-infra-agent/run.sh --driver codex --model gpt-6.1-sol --effort high
+vllm-omni-issue-agent/run.sh --driver claude --model opus --effort high
+AGENT_MODEL=gpt-6.1-sol AGENT_EFFORT=medium vllm-rebase-agent/run.sh --repo vllm-ant
+```
+
+定时任务也读取本机配置文件，无需重装 launchd。例如：
+
+```bash
+mkdir -p ~/.config/personal-agents
+cat > ~/.config/personal-agents/runner.env <<'EOF'
+AGENT_DRIVER=codex
+AGENT_MODEL=gpt-6.1-sol
+AGENT_EFFORT=high
+EOF
+```
+
+切换 driver 时一起指定对应模型，避免沿用另一 driver 的模型名。
+`run_agent` 按 driver 选择 `codex exec` 或 `claude --print`，固定仓库根目录，
+共用 `AGENTS.md` 和 `.agents/skills/` 中的任务指令。两种 CLI 分别使用自己的登录配置。
+Codex 开启实时网页搜索并使用 `danger-full-access`；Claude 使用原自动化的
+`--dangerously-skip-permissions`。各任务的写入、推送和 GPU 操作边界由 skill 与 `agent.py` 约束。
 
 它解决的几个具体坑（都实测确认过）：
 
@@ -121,7 +147,7 @@ run_codex 1200 "Follow .agents/skills/<agent>/SKILL.md..."   # 带看门狗调 C
 | launchd 的 PATH 只有 `/usr/bin:/bin:/usr/sbin:/sbin` | 显式加 `~/.local/bin`（codex），并探测 node / ossutil |
 | node 可能是 nvm 也可能是 Homebrew | 按顺序探测，不假设 |
 | 定时任务没有交互式 shell 的代理变量 | 显式 export（这里是唯一来源） |
-| `timeout` 是 Homebrew coreutils，干净 PATH 里没有 | `run_codex` 自带 `sleep + kill` 看门狗 |
+| `timeout` 是 Homebrew coreutils，干净 PATH 里没有 | `run_agent` 自带 `sleep + kill` 看门狗 |
 | `source ~/.zshrc` 在非交互 shell 会中途中断 | 完全不 source，自包含 |
 | 未认证 GitHub API 每小时只有 60 次 | 加载 `~/.config/personal-agents/github.env` 的只读 token；先试一次，过期或被组织拒绝（vllm-project 不收有效期超过 366 天的 token）就弃用，退回未认证 |
 
@@ -180,7 +206,7 @@ scripts/install-schedule.sh ai-infra-agent --uninstall  # 暂停调度
 ## 📎 依赖
 
 - **macOS** —— 定时用 launchd；Linux 需改用 systemd timer（`install-schedule.sh` 只支持 launchd）
-- **Codex CLI** —— 支持 `codex exec`，用 `codex login status` 检查登录。本机使用原生安装，**不依赖 node**
+- **Agent CLI** —— 安装并登录所选的 Codex 或 Claude CLI。Codex 用 `codex login status` 检查登录
 - **Python 3.9+** —— 全部只用标准库，**不需要 pip 装任何包**（系统自带的 `/usr/bin/python3` 就够）
 - **Node** —— 本仓当前没有 agent 需要它；`_env.sh` 仍会按 nvm → Homebrew 探测，留给以后用 npm 工具的 agent
 - 具体 agent 的额外依赖（如 SMTP 凭证）见各 agent 的 README

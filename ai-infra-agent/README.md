@@ -21,7 +21,7 @@ Hacker News（Algolia）· Reddit r/LocalLLaMA · 11 个博客 RSS ·
 ```
 launchd  (每天 09:00)
   └─ ai-infra-agent/run.sh                 唯一入口
-       └─ source ../scripts/_env.sh        PATH / 代理 / proxy_ok / run_codex
+       └─ source ../scripts/_env.sh        PATH / 代理 / proxy_ok / run_agent
             └─ codex exec  按 .agents/skills/daily-ai-infra/SKILL.md 执行
                    ├─ agent.py fetch    ──┐
                    ├─ agent.py dedup      │ 核心盘 → 归一化 JSON → 跨天去重
@@ -281,7 +281,7 @@ MAIL_TO=user1@x.com,user2@y.com
 personal_agents/
 ├── .agents/skills/daily-ai-infra/SKILL.md    # 流程真值（步骤 + 分类 + 预算）
 ├── scripts/                            # 跨 agent 共享，只有 3 个
-│   ├── _env.sh                         #   PATH / 代理 / proxy_ok / run_codex
+│   ├── _env.sh                         #   PATH / 代理 / proxy_ok / run_agent
 │   ├── send_mail.py                    #   通用 SMTP 发信（markdown→HTML）
 │   └── install-schedule.sh             #   通用 launchd 安装器
 ├── ai-infra-agent/                     # 本 agent，自包含

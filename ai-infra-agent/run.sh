@@ -5,14 +5,16 @@
 #   ai-infra-agent/run.sh --since 6mo       主题趋势回顾报告
 #
 # 降级策略（分四级，永远不空手而归）：
-#   L1  codex 正常跑完                    → 完整日报，codex 自己发信
+#   L1  Agent 正常跑完                    → 完整日报，Agent 自己发信
 #   L2  异常退出但报告已填过内容            → 加「未完成」横幅补发
 #   L3  连报告都没有，但抓取结果在          → agent.py fallback 生成原始条目报告发出
 #   L4  什么都没有                         → 才发失败告警
 set -uo pipefail
 
-# 共享底座：PATH / 代理 / 证书 / proxy_ok / run_codex；同时设好 $REPO
+# 共享底座：PATH / 代理 / 证书 / proxy_ok / run_agent；同时设好 $REPO
 source "${0:A:h:h}/scripts/_env.sh"
+configure_agent "$@" || exit $?
+set -- "${AGENT_ARGS[@]}"
 cd "$REPO" || exit 1
 
 AGENT_DIR="${0:A:h}"
@@ -40,7 +42,7 @@ else
   # 原 Claude 驱动在 2026-10-16 实测整轮 26 分 44 秒，1800 的余量只剩 4 分钟。
   # 被 kill 的代价是走降级：L2 补发半成品、或 L3 退回原始条目报告 —— 日报质量直接掉档，
   # 所以宁可把余量留足。抓取只占前 3 分钟（09:00:04 起、09:03 就落了 fetch json），
-  # 切换 Codex 后按新日志复核，先保留已有预算。
+  # 切换 Agent 后按新日志复核，先保留已有预算。
   WATCHDOG=2700
 fi
 
@@ -87,7 +89,7 @@ commit_dedup() { $PY "$AGENT" dedup --commit 2>&1 || true; }
     exit 1
   fi
 
-  run_codex "$WATCHDOG" "$PROMPT"
+  run_agent "$WATCHDOG" "$PROMPT"
   rc=$?
   echo "Exit code: ${rc}"
 
@@ -96,7 +98,7 @@ commit_dedup() { $PY "$AGENT" dedup --commit 2>&1 || true; }
     [ "$rc" -ne 0 ] && alert "range 报告失败（rc=${rc}）"
 
   elif [ "$rc" -eq 0 ] && report_usable; then
-    echo "L1 正常完成（邮件由 codex 自己发出）"
+    echo "L1 正常完成（邮件由 ${AGENT_DRIVER} 自己发出）"
     # BEGIN AI INFRA WEBSITE SYNC
     if ! /Library/Developer/CommandLineTools/usr/bin/python3 /Users/zheng/Projects/personal_tools/ZhengWG.github.io/tools/ai_infra/sync_reports.py --agent-dir /Users/zheng/Projects/personal_tools/personal_agents/ai-infra-agent --state-dir /Users/zheng/.cache/ai-infra-website-sync --remote git@github.com:ZhengWG/ZhengWG.github.io.git --branch master --report-date "$TODAY"; then
       echo "AI Infra website sync FAILED; rerun sync_reports.py to retry."
@@ -104,11 +106,11 @@ commit_dedup() { $PY "$AGENT" dedup --commit 2>&1 || true; }
     # END AI INFRA WEBSITE SYNC
 
   elif report_usable; then
-    echo "L2 降级：报告已填过内容但 codex 异常退出 (rc=${rc})，补发"
+    echo "L2 降级：报告已填过内容但 ${AGENT_DRIVER} 异常退出 (rc=${rc})，补发"
     local_tmp="${REPORT}.tmp"
     { head -1 "$REPORT"; echo ""
       echo "📌 ⚠️ 本期为**未完成报告**"
-      echo "codex 在生成过程中被中断（退出码 ${rc}）。以下是中断前已生成的部分，后面的分类可能缺失。"
+      echo "${AGENT_DRIVER} 在生成过程中被中断（退出码 ${rc}）。以下是中断前已生成的部分，后面的分类可能缺失。"
       echo "抓取到的原始数据仍在 ${FETCH_JSON}，下一轮会正常恢复。"; echo ""
       tail -n +2 "$REPORT"; } > "$local_tmp" && mv "$local_tmp" "$REPORT"
     if $PY "${REPO}/scripts/send_mail.py" "$REPORT"; then
@@ -126,18 +128,18 @@ commit_dedup() { $PY "$AGENT" dedup --commit 2>&1 || true; }
     discover_args=()
     [ -n "$DISCOVER_JSON" ] && [ -s "$DISCOVER_JSON" ] && discover_args=(--discover "$DISCOVER_JSON")
     if $PY "$AGENT" fallback --from "$FETCH_JSON" "${discover_args[@]}" \
-         --reason "codex 在总结阶段被中断（退出码 ${rc}）" --out "$REPORT"; then
+         --reason "${AGENT_DRIVER} 在总结阶段被中断（退出码 ${rc}）" --out "$REPORT"; then
       if $PY "${REPO}/scripts/send_mail.py" "$REPORT"; then
         commit_dedup; notify "已发降级报告（原始条目）"
       else
         alert "降级报告生成成功但发信失败（rc=${rc}）"
       fi
     else
-      alert "codex 退出码 ${rc}，且降级报告也生成失败"
+      alert "${AGENT_DRIVER} 退出码 ${rc}，且降级报告也生成失败"
     fi
 
   else
-    alert "codex 退出码 ${rc}，且没有任何可用产物（连抓取结果都没有）"
+    alert "${AGENT_DRIVER} 退出码 ${rc}，且没有任何可用产物（连抓取结果都没有）"
   fi
 
   echo "=== daily-ai-infra END $(date -Iseconds) ==="

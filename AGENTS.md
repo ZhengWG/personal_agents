@@ -6,7 +6,7 @@
 
 - Less is more：保留关键约束、证据和可验证性，同一主题保持单一权威来源。
 - 终端命令和给 Agent 的 prompt 使用英文；报告和面向用户的汇报使用中文。
-- 项目任务定义在 `.agents/skills/<name>/SKILL.md`，由 `run_codex` 显式引用。
+- 项目任务定义在 `.agents/skills/<name>/SKILL.md`，由 `run_agent` 显式引用。
 - 报告里的 `<!-- claude-analysis -->` 是兼容历史产物的分隔标记，不能随驱动名称更改。
 - 上游仓库的 `.claude/skills/` 引用仍按上游实际路径读取。
 
@@ -72,7 +72,7 @@
 ## 环境说明
 
 - **所有环境设置集中在 `scripts/_env.sh`**，被各 agent 的 `run.sh` source。改 PATH/代理/证书只改这一处。
-  它同时提供 `proxy_ok`（代理预检）和 `run_codex <秒> <prompt>`（带看门狗调 codex），
+  它同时提供 `proxy_ok`（代理预检）和 `run_agent <秒> <prompt>`（带看门狗调用所选 driver），
   并加载共用的 `GITHUB_TOKEN`（`~/.config/personal-agents/github.env`，**先试后用**：
   vllm-project / sgl-project 拒绝有效期超过 366 天的 fine-grained token，过期也会 401，
   不通就 unset 退回未认证 —— 坏 token 比没有还糟）。
@@ -87,8 +87,8 @@
   连续失败三轮没人发现的（手工验证时 PATH 完整，launchd 下 ossutil 根本找不到）。
 - Node.js 本机是 **Homebrew** 装的（`/opt/homebrew/bin/node`），不是 nvm。`~/.nvm` 不存在。
 - `codex` 是原生 Mach-O 二进制（`~/.local/bin/codex`），**不依赖 node**。
-- `run_codex` 用 `codex exec` 无交互执行，开启 live web search，固定 `gpt-6.1-sol`、推理强度 `high`。
-- 别用 `timeout` 命令：那是 Homebrew coreutils 的，干净 PATH 里没有。用 `run_codex`。
+- 三个入口先用 `configure_agent` 解析 `--driver` / `--model` / `--effort`，再调用 `run_agent`。配置优先级和示例以 README 的共享运行环境为准。默认 `codex / gpt-6.1-sol / high`，支持切换 Claude；任务指令共用一份。
+- 别用 `timeout` 命令：那是 Homebrew coreutils 的，干净 PATH 里没有。用 `run_agent`。
 
 ### 本机依赖状态（2026-08-08 核实）
 
@@ -116,7 +116,7 @@ Step 1 抓取+去重 ~3 分钟（`fetch_github_prs` 单独就 47 秒，**全串�
    条目被吞掉且第二天不再出现。
 2. **降级判断要看产物新鲜度**：`run.sh` 的 `fresh()` 要求 mtime ≥ 本轮启动时间。
    只判断"文件非空"会把上一轮的旧报告当成本轮半成品重发。
-3. **`run_codex` 的看门狗用 `&&` 不用 `;`**：写成 `( sleep N; kill )` 时，
+3. **`run_agent` 的看门狗用 `&&` 不用 `;`**：写成 `( sleep N; kill )` 时，
    杀掉 sleep 想取消看门狗，反而会让它立刻执行 kill。
 
 ### 网络不稳

@@ -6,15 +6,17 @@
 #   vllm-rebase-agent/run.sh --no-fetch            不抓远端（调试）
 #
 # 分工：agent.py 只做机械动作（抓远端 / 隔离 worktree / 演练 merge+rebase / 记冲突），
-# codex 只做判断（按仓库自带的 ant-release-rebase skill 解释每个冲突该怎么解）。
+# Agent 只做判断（按仓库自带的 ant-release-rebase skill 解释每个冲突该怎么解）。
 #
 # 降级策略（三级，永远留下点东西）：
-#   L1  agent.py 跑完 + codex 写完分析      → 完整报告
-#   L2  agent.py 跑完，codex 没跑/挂了       → 只有事实的报告，通知里说明分析缺失
+#   L1  agent.py 跑完 + Agent 写完分析      → 完整报告
+#   L2  agent.py 跑完，Agent 没跑/挂了       → 只有事实的报告，通知里说明分析缺失
 #   L3  agent.py 自己就失败了                 → 告警通知 + 日志
 set -uo pipefail
 
 source "${0:A:h:h}/scripts/_env.sh"
+configure_agent "$@" || exit $?
+set -- "${AGENT_ARGS[@]}"
 export VLLM_REBASE_OWNER="launchd-$$"     # resolve 会话租约的占用者标签，和手工操作区分开
 cd "$REPO" || exit 1
 
@@ -48,7 +50,7 @@ stamp() { printf '[%s +%ds] %s\n' "$(date +%H:%M:%S)" "$(( $(date +%s) - _T0 ))"
 # 加上错误信息被截断，拖了三天才查出来。
 preflight() {
   local missing=() c
-  for c in git ossutil codex; do
+  for c in git ossutil "$AGENT_DRIVER"; do
     command -v "$c" >/dev/null 2>&1 || missing+=("$c")
   done
   [ ${#missing[@]} -eq 0 ] && return 0
@@ -66,7 +68,7 @@ preflight() {
     exit 1
   fi
 
-  # 机械部分不需要 codex、也不需要代理（git 走 ssh），所以无条件先跑。
+  # 机械部分不需要 Agent、也不需要代理（git 走 ssh），所以无条件先跑。
   stamp "机械重放开始"
   $PY "$AGENT" run "$@"
   rc=$?
@@ -87,26 +89,26 @@ print(report.severity(paths.load_state()))
   echo "最严重状态：${WORST}"
 
   if [ "$WORST" = "clean" ]; then
-    echo "L1：全绿，不劳烦 codex 分析"
+    echo "L1：全绿，不劳烦 ${AGENT_DRIVER} 分析"
     $PY "$AGENT" notify
   elif ! proxy_ok; then
-    echo "L2：有问题但代理 127.0.0.1:${PROXY_PORT} 不可达，codex 跑不了，只发事实报告"
+    echo "L2：有问题但代理 127.0.0.1:${PROXY_PORT} 不可达，${AGENT_DRIVER} 跑不了，只发事实报告"
     $PY "$AGENT" notify --message "有 ${WORST}，但代理不通没做分析：${REPORT}"
   else
     PROMPT="Follow ${SKILL} for today's run. Read ${AGENT_DIR}/state/last-run.json and each repository's playbook under ${AGENT_DIR}/state/playbook/. Use agent.py resolve to resolve conflicts in tracker, daily, then release order for each repository; use stop to hand unresolved conflicts to the user. Run agent.py render to refresh report facts, then write conclusions and manual follow-ups in the analysis section of ${REPORT}. Do not push or modify the user's main checkouts."
-    stamp "codex 解冲突开始（看门狗 ${WATCHDOG}s）"
-    run_codex "$WATCHDOG" "$PROMPT"
+    stamp "${AGENT_DRIVER} 解冲突开始（看门狗 ${WATCHDOG}s）"
+    run_agent "$WATCHDOG" "$PROMPT"
     crc=$?
-    stamp "codex 解冲突结束 exit=${crc}"
-    # codex 被看门狗 kill 时可能正停在某个冲突中间，worktree 会挂着一棵半成品树，
+    stamp "${AGENT_DRIVER} 解冲突结束 exit=${crc}"
+    # Agent 被看门狗 kill 时可能正停在某个冲突中间，worktree 会挂着一棵半成品树，
     # 不清掉的话第二天 resolve start 一上来就失败。abort 是幂等的，没会话时也安全。
     if [ "$crc" -ne 0 ]; then
       $PY "$AGENT" resolve abort >/dev/null 2>&1 || true
     fi
 
-    # 推送解完冲突的候选树。只在 codex 正常收尾时做 —— 它中途被 kill 的话
+    # 推送解完冲突的候选树。只在 Agent 正常收尾时做 —— 它中途被 kill 的话
     # 候选树可能只重放了一半，而 verified 还是上一次的值。
-    # 不可逆的一步由脚本调，不交给 codex 自己：解冲突的和决定推不推的不该是同一个。
+    # 不可逆的一步由脚本调，不交给 Agent 自己：解冲突的和决定推不推的不该是同一个。
     # 放在 render 之前，报告里「推送」那一行才是最终结果而不是机械阶段的拒绝理由。
     if [ "$crc" -eq 0 ]; then
       stamp "推送开始"
@@ -129,7 +131,7 @@ print(report.severity(paths.load_state()))
       echo "L1：解冲突 + 分析已完成"
       $PY "$AGENT" notify
     else
-      echo "L2：codex 中途失败（rc=${crc}），已清理半成品 worktree"
+      echo "L2：${AGENT_DRIVER} 中途失败（rc=${crc}），已清理半成品 worktree"
       $PY "$AGENT" notify --message "有 ${WORST}，解冲突/分析中断(rc=${crc})，事实报告仍可看：${REPORT}"
     fi
   fi
