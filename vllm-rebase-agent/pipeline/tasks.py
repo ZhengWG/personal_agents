@@ -364,8 +364,7 @@ def push_resolved(repo_cfg, task, sess, ctx, push_enabled):
     """推 Codex 解完冲突的候选树。
 
     为什么不能复用 maybe_push：它在机械阶段跑，那时有冲突的任务 status 还是
-    conflicts，第三道闸直接挡掉。而 daily/release 在 21 天里一次都没"机械就干净"
-    过 —— rebase 撞天天在变的上游本来就是常态。真正值得推的产物是解完之后的候选树。
+    conflicts，第三道闸直接挡掉。release 重放可能需要按 playbook 解冲突，解完之后的候选树要单独验收。
 
     推的是会话里记下的 head（一个确定的 sha），不是 worktree 的 HEAD：一个仓的
     三个任务共用一棵 worktree，HEAD 停在最后跑完的那个任务上，拿它推会推错东西。

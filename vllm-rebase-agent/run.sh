@@ -27,7 +27,7 @@ SKILL=".agents/skills/vllm-rebase/SKILL.md"
 # 解冲突比单纯写分析慢得多（omni 一轮可能 8 个冲突，每个都要去上游 grep 复核），
 # 1800 秒不够用，实测会在半路被看门狗 kill 掉，留下一棵解了一半的树。
 # 3600 也在变紧：2026-10-15 实测用掉 2444 秒，而两天前只要约 1600 秒 —— delta
-# 规模在涨（omni 的 daily/release 现在各是 35 步重放）。被 kill 掉的代价是整轮
+# 规模在涨（原流程 omni 的 daily/release 各有 35 步重放，现仅保留 release）。被 kill 掉的代价是整轮
 # 白跑（crc=137 → L2 降级，一个任务都不推），所以宁可把余量留足。
 WATCHDOG=5400
 
@@ -95,7 +95,7 @@ print(report.severity(paths.load_state()))
     echo "L2：有问题但代理 127.0.0.1:${PROXY_PORT} 不可达，${AGENT_DRIVER} 跑不了，只发事实报告"
     $PY "$AGENT" notify --message "有 ${WORST}，但代理不通没做分析：${REPORT}"
   else
-    PROMPT="Follow ${SKILL} for today's run. Read ${AGENT_DIR}/state/last-run.json and each repository's playbook under ${AGENT_DIR}/state/playbook/. Use agent.py resolve to resolve conflicts in tracker, daily, then release order for each repository; use stop to hand unresolved conflicts to the user. Run agent.py render to refresh report facts, then write conclusions and manual follow-ups in the analysis section of ${REPORT}. Do not push or modify the user's main checkouts."
+    PROMPT="Follow ${SKILL} for today's run. Read ${AGENT_DIR}/state/last-run.json and each repository's playbook under ${AGENT_DIR}/state/playbook/. Use agent.py resolve to resolve conflicts in tracker then release order for each repository; use stop to hand unresolved conflicts to the user. Run agent.py render to refresh report facts, then write conclusions and manual follow-ups in the analysis section of ${REPORT}. Do not push or modify the user's main checkouts."
     stamp "${AGENT_DRIVER} 解冲突开始（看门狗 ${WATCHDOG}s）"
     run_agent "$WATCHDOG" "$PROMPT"
     crc=$?

@@ -283,7 +283,7 @@ def _resolve_section(out, sessions):
             len(sess.get("handoffs", [])),
             "`%s`" % sess["candidate"] if sess.get("candidate") else "—", acell))
     out.append("")
-    out.append("> 候选分支**没有推送**，只在本地。`git log <候选分支>` / "
+    out.append("> 候选分支保存在本地；远端更新结果以各任务的「推送」记录为准。`git log <候选分支>` / "
                "`git diff <tag>..<候选分支>` 可以直接检视。")
     out.append("")
 
@@ -400,7 +400,11 @@ def render(run):
         for task in repo.get("tasks", []):
             _task_block(out, repo, task)
 
-    _resolve_section(out, run.get("resolve") or {})
+    active_keys = {"%s/%s" % (repo["name"], task["name"])
+                   for repo in run.get("repos", []) for task in repo.get("tasks", [])}
+    sessions = {key: sess for key, sess in (run.get("resolve") or {}).items()
+                if key in active_keys}
+    _resolve_section(out, sessions)
 
     prom = promotable(run)
     if prom:

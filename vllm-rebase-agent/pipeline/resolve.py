@@ -79,7 +79,7 @@ def _fresh_session(repo_name, task_name):
 def _pick_source(repo_cfg, task, wt, explicit=None):
     """决定这一轮在什么树上重放，并说清楚为什么是它。
 
-    优先用依赖任务**解完冲突之后**的候选分支：tracker 解好了，daily 就该在
+    优先用依赖任务**解完冲突之后**的候选分支：tracker 解好了，release 就该在
     合过 main 的树上重放，而不是退回那棵落后几百个提交的裸 public_tracker
     （在那上面 diff-of-diffs 会混入上游反向改动，实测报到 53 万行）。
     """

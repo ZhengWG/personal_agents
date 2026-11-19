@@ -137,7 +137,7 @@ def cmd_push(args):
     """把解完冲突的候选树推上去 —— run.sh 在 codex 正常结束后调这一步。
 
     和 run 阶段的推送是两回事：那一步只能推"机械重放就干净"的任务，而
-    daily/release 从来没干净过。这一步推的是人（Codex）解完之后的产物，
+    release 的重放也可能冲突。这一步推的是 Agent 解完之后的产物，
     所以闸门更严：除了验收全过，还要求没有交人工、没有低自信解法。
 
     不可逆的一步放在 run.sh 里由脚本调用，而不是让 codex 自己推 ——
@@ -194,12 +194,7 @@ def cmd_push(args):
 
 
 def cmd_mirror(args):
-    """把 daily 分支钉定的 cmake 依赖同步到内网 OSS —— run.sh 在推送后调。
-
-    必须跟在推送后面：daily 一旦更新，它钉的依赖版本就可能变，而内网构建只从
-    OSS 取包。这步此前一直是手工的，结果 2026-10-19 到 10-22 流水线挂了三天，
-    报的就是「OSS 镜像缺少 cmake 依赖」。只有配了 oss_mirror 的仓库会做。
-    """
+    """复核配置分支的 CMake 依赖镜像，补齐推送前同步未覆盖的历史遗漏。"""
     cfg = paths.load_config()
     run = paths.load_state()
     todo = [r for r in cfg["repos"] if r.get("oss_mirror")
@@ -428,7 +423,7 @@ def main():
     push.add_argument("--dry-run", action="store_true", help="只列出推/不推和原因")
     push.set_defaults(func=cmd_push)
 
-    mir = sub.add_parser("mirror", help="同步 daily 钉定的 cmake 依赖到内网 OSS")
+    mir = sub.add_parser("mirror", help="同步配置分支钉定的 cmake 依赖到内网 OSS")
     mir.add_argument("--repo", action="append", help="只同步指定仓库（可重复）")
     mir.add_argument("--dry-run", action="store_true", help="只打印要同步什么")
     mir.set_defaults(func=cmd_mirror)

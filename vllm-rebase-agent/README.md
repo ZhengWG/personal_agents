@@ -1,6 +1,6 @@
 # vllm-rebase-agent
 
-每天把 **Ant delta 演练 rebase 一遍**，在真正要出 release 的那天之前，
+每天同步 tracker，并把 **Ant delta 在最新 release tag 上演练 rebase 一遍**，在真正要出 release 的那天之前，
 就知道哪些 patch 会冲突、哪些会被上游吃掉、哪些会被 git 悄悄丢掉。
 
 盯两个仓库：`vllm-ant`（`Theta/vllm`）和 `vllm-omni-ant`（`Theta/vllm-omni`）。
@@ -28,9 +28,9 @@ rebase，就会在最赶的时候撞上积攒了几个月的上游重构。更�
 | 遇到冲突 | 记下来 `--skip` 继续 | 停下来，等解完再走 |
 | 图什么 | **一轮看全冲突面** | 产出一棵**完整**的候选分支 |
 | 谁来跑 | 纯脚本，确定性 | Codex 按 playbook 逐个解 |
-| 产物 | 事实报告 | 本地候选分支（**不推送**） |
+| 产物 | 事实报告 | 本地候选分支（由外层脚本验收后决定推送） |
 
-每天两遍都跑：先 radar 拿全景，再 resolve 逐个解。
+每轮先对 tracker / release 跑 radar，有问题再 resolve 逐个解。
 
 **为什么非要有完整的树**：delta 对齐（diff-of-diffs）只有在 rebase 真正跑完时才有意义。
 radar 模式下报出来的差异永远被"我主动 skip 掉的那些 patch"占满 —— 实测 vllm-ant 报
@@ -68,7 +68,7 @@ python3 vllm-rebase-agent/agent.py render --stdout  # 用上一轮数据重新�
 
 ```bash
 A=vllm-rebase-agent/agent.py
-python3 $A resolve start --repo vllm-ant --task tracker   # 先 tracker，它的候选分支是后两个的基线
+python3 $A resolve start --repo vllm-ant --task tracker   # 先 tracker，它的候选分支是 release 的基线
 python3 $A resolve status
 python3 $A resolve continue --basis playbook --confidence high --note "依据…"
 python3 $A resolve drop --reason "逐行核实已在上游…"       # 让 patch 退役
@@ -76,7 +76,7 @@ python3 $A resolve stop --reason "…"                       # 交人工
 python3 $A resolve finish                                  # 体检 + 落候选分支
 ```
 
-候选分支只在本地：`git -C ~/.cache/vllm-rebase-agent/<仓库名> log rebase-agent/daily-candidate`。
+候选分支只在本地：`git -C ~/.cache/vllm-rebase-agent/<仓库名> log rebase-agent/release-candidate`。
 
 产物：`reports/<date>.md`（报告）、`state/last-run.json`（结构化结果）、
 `logs/vllm-rebase-*.log`（运行日志）。
@@ -101,23 +101,25 @@ launchctl kickstart -p gui/$(id -u)/local.vllm-rebase-agent    # 立即试跑
 run.sh                       环境 + 降级兜底（不碰数据）
  ├─ agent.py run             机械部分：抓远端 → 隔离 worktree → 演练 → 记录 → 渲染事实报告
  │    pipeline/gitutil.py      git 薄封装 + worktree 管理 + 冲突分类
- │    pipeline/tasks.py        三个任务的执行 + diff-of-diffs 对齐
+ │    pipeline/tasks.py        tracker / release 的执行 + diff-of-diffs 对齐
  │    pipeline/verify.py       产物体检（也是推送的唯一闸门）
  │    pipeline/report.py       渲染 Markdown
- ├─ codex + .agents/skills/vllm-rebase/SKILL.md    判断部分：每个冲突该怎么解
+ ├─ 所选 Agent + .agents/skills/vllm-rebase/SKILL.md    判断部分：每个冲突该怎么解
  └─ agent.py notify          macOS 通知
 ```
 
-三个任务（`config/tasks.json`，按顺序跑，后面的用前面的产物）：
+两个任务（以 `config/tasks.json` 为准，按顺序跑）：
 
 | 任务 | 做什么 | 对应的人工动作 |
 |---|---|---|
 | `tracker` | 社区 main **merge** 进 `public_tracker` | 平时同步上游 |
-| `daily` | Ant delta **rebase** 到最新社区 main | 提前暴露上游重构的影响 |
 | `release` | Ant delta **rebase** 到最新 release tag | `ant/releases/vX.Y.Z` 的预演 |
 
-`tracker` 失败时，`daily`/`release` 退回用裸 `ant/public_tracker` 当 source，
-并在报告里标出来 —— 这种情况下 delta 对齐检查会**跳过**（见下面第 3 条）。
+不再自动生成 `public_tracker_daily`：main 的集成由 tracker 覆盖，重放仅针对 release。
+历史远端分支和本地会话保留；旧 main-daily 不再周期同步依赖，新报告只展示本轮实际执行的任务。
+
+`tracker` 失败时，`release` 退回用裸 `ant/public_tracker` 当 source，
+并在报告里标出来 —— 这种情况下 delta 对齐检查无法通过，阻止 release 自动推送（见下面第 3 条）。
 
 ## release 独有提交审计
 
@@ -155,7 +157,7 @@ omni 的三个引擎修复只在 `ant/releases/v0.26.0`——都是人工逐个�
    `v0.30.0` 前面（字典序 `rc2 > ''`），于是"最新正式版"会选到 rc。
    用 `gitutil.latest_release_tag()`，它按语义版本排，正式版压过同版本的 rc。
 
-7. **候选分支是持久 ref，跨天还在**。`daily` 拿 tracker 的候选当重放基线时，
+7. **候选分支是持久 ref，跨天还在**。`release` 拿 tracker 的候选当重放基线时，
    必须确认那是**今天**解出来的（`resolve._fresh_session`）。用昨天的候选当基线，
    会产出一份看起来全绿、其实基线过期的报告 —— 比直接报错危险得多。
 
@@ -163,10 +165,10 @@ omni 的三个引擎修复只在 `ant/releases/v0.26.0`——都是人工逐个�
 
 - **绝不碰用户的主 checkout**。所有动作都在 `~/.cache/vllm-rebase-agent/<仓库名>/`
   的专用 worktree、detached HEAD 上做。每轮开始和结束都 `abort_any()` 回干净状态。
-- **当前是只读演练，不推送**（`config/tasks.json` 的 `push_enabled: false`）。
-  要开推送，把它改成 `true`；三道闸依次是：全局开关 → 任务的 `push.enabled` →
-  结果必须 `clean` **且**体检全过。force 推送一律用带期望值的
-  `--force-with-lease=ref:sha`，裸 `--force` 从来不用。
+- 当前 `push_enabled: true`。tracker 机械合并无冲突且验收通过时普通 push；
+  tracker 解冲突候选必须人工确认。release 验收通过后可自动推到 `ant/releases/<tag>-daily`，
+  解冲突产物还要求本轮会话、无交人工事项、无低自信解法。强推使用 `--force-with-lease`。
+  正式 `ant/releases/<tag>` 不由本任务自动发布。
 - Codex **只能**在 `~/.cache/vllm-rebase-agent/` 的 worktree 里解冲突，不许碰主 checkout、
   不许 push、不许手跑 `git rebase --continue/--skip/--abort`（绕过 `agent.py resolve`
   就意味着解法的依据不会被记录，报告里成了没人能复核的黑历史）。

@@ -23,7 +23,7 @@
 
 - `/vllm-rebase` — 每天 07:40 在隔离 worktree 里演练 `vllm-ant` / `vllm-omni-ant` 的 Ant delta
   rebase，提前暴露冲突 / 掉 patch / delta 漂移。
-  - **会推送，但分两档**（2026-10-15 起 `push_enabled: true`）：`daily` / `release` 解完冲突
+  - **会推送，但分两档**（2026-10-15 起 `push_enabled: true`）：`release` 解完冲突
     且验收通过就自动 `--force-with-lease` 推（演练分支，每天覆盖，解错了明天重来）；
     `tracker` 的解冲突产物**永不自动推**（`after_resolve: false`）—— 它的解法会沉进
     `public_tracker` 历史、成为往后每轮 rebase 的 delta 来源，错一次天天带着，只能人工
@@ -33,7 +33,7 @@
     失败模式是"不推"而不是"推错"；真的 git push 失败会在通知标题上出现 `· 推送失败`。
   - **两种模式**：`agent.py run` 是 radar（遇冲突 skip 继续，一轮看全冲突面）；
     `agent.py resolve` 是逐个解（停下等 Codex 解完再走，产出完整候选分支）。
-    每天两遍都跑 —— delta 对齐只有在 rebase 真正跑完时才有意义。
+    对 tracker / release 先跑 radar，有问题再 resolve —— delta 对齐只有在 rebase 真正跑完时才有意义。
   - **机械与判断分离**：`agent.py` 只做 git 动作和记录，怎么解冲突交给 Codex 读
     各仓库自带的 `ant-release-rebase` skill（每轮从 `ant/public_tracker` 抠到
     `state/playbook/<仓库名>/`，两个仓库的 playbook **不通用，且会过期，必须复核**）。
@@ -47,9 +47,7 @@
     比行号 / 跑 `--is-ancestor`（note 里留痕可查），这是 playbook 自己要求的"必须复核"。
     查过一轮 30 条解法的引用情况：**playbook 几乎每条都在用**，连 v0.23.0 的冲突 1/2/3
     都还在引用，删哪条都会让对应解法从 `basis=playbook` 掉回 `new`，更容易被标低自信。
-    `daily` 和 `release` 看着在重复复核，但两者 base 不同（main vs RC tag），同一条结论
-    在两边可能不成立（`#8751` 就是 main 有 rc1 没有），砍掉会解错。
-    结论：这是尽职的代价不是浪费，该调的是 `WATCHDOG`，不是 playbook。
+    现仅保留 tracker 同步和 release 演练；历史耗时不能直接作为当前预算依据。
   - 六个反直觉的坑（rebase 交换 ours/theirs、source 落后 main 时对齐检查无意义、
     py3.9 对 vLLM 的语法误报、内网远端不能抓 tag、tag 排序、一次跑到底）
     都写在 [vllm-rebase-agent/README.md](./vllm-rebase-agent/README.md)，**改代码前先看**。

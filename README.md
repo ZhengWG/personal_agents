@@ -8,7 +8,7 @@
 |-------|------|------|------|
 | [daily-ai-infra](./ai-infra-agent/) | 每天 09:00 | 核心盘（23 个推理仓 PR/Release + arXiv + 博客 + HN/Reddit）+ 拓源（Trending / awesome 增量 / 新术语），SMTP 发邮件 | [部署文档](./ai-infra-agent/README.md) |
 | [vllm-omni-issue](./vllm-omni-issue-agent/) | 每天 15:00 + 手动 `--fix` | 扫 vllm-omni 社区新开的 bug，按 timeline 判断有没有人认领，Codex 分诊（值不值得修 / 在 H20 上能不能复现 / 要几张卡）；手动 `--fix <号>` 时拉本地分支、起 GPU pod 占卡、复现、修、写回归测试（不推送、不开 PR）；落报告 + macOS 通知 | [部署文档](./vllm-omni-issue-agent/README.md) |
-| [vllm-rebase](./vllm-rebase-agent/) | 每天 07:40 | 在隔离 worktree 里把 `vllm-ant` / `vllm-omni-ant` 的 Ant delta 演练 rebase 到最新社区 main 和最新 release tag，提前暴露冲突、掉 patch、delta 漂移，并按 playbook 自动解冲突产出本地候选分支（不推送）；落报告 + macOS 通知 | [部署文档](./vllm-rebase-agent/README.md) |
+| [vllm-rebase](./vllm-rebase-agent/) | 每天 07:40 | 在隔离 worktree 里同步 `vllm-ant` / `vllm-omni-ant` 的 tracker，并把 Ant delta 演练 rebase 到最新 release tag；按 playbook 解冲突，验收后自动推送演练分支；落报告 + macOS 通知 | [部署文档](./vllm-rebase-agent/README.md) |
 
 每个 agent 的部署、配置、排障请看自己的 README。本文件只讲**整个仓库共享的底座**。
 
@@ -61,11 +61,11 @@ personal_agents/
 │   ├── state/                #   candidates.json / triage.json / fix.json / pod.json
 │   └── reports/              #   YYYY-MM-DD.md + fix-<号>.md
 │
-├── vllm-rebase-agent/        # 每日 rebase 演练（只读，不推送）
+├── vllm-rebase-agent/        # tracker 同步 + release 演练（验收后推送）
 │   ├── run.sh                #   唯一入口
 │   ├── agent.py              #   唯一 CLI：run/render/notify/status/playbook
 │   ├── pipeline/             #   gitutil / tasks / resolve / verify / report / paths
-│   ├── config/tasks.json     #   仓库 + 三个任务 + 推送开关
+│   ├── config/tasks.json     #   仓库 + tracker/release 任务 + 推送开关
 │   ├── state/                #   last-run.json + 各仓库抠出来的 playbook
 │   └── reports/              #   YYYY-MM-DD.md
 │
