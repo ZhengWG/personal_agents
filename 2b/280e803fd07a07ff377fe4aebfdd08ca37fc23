@@ -1,0 +1,42 @@
+.agents/skills/vllm-rebase/SKILL.md
+  s_5b8d66562300a3::t_ee2dc05e9794b3 9-10,20-21,83-86
+README.md
+  s_5b8d66562300a3::t_0b09e9a1c03db5 64
+  s_5b8d66562300a3::t_ee2dc05e9794b3 11,68
+vllm-rebase-agent/agent.py
+  s_5b8d66562300a3::t_ee2dc05e9794b3 140,197,426
+vllm-rebase-agent/config/tasks.json
+  s_5b8d66562300a3::t_ee2dc05e9794b3 7,34,48,51-52
+vllm-rebase-agent/pipeline/report.py
+  s_5b8d66562300a3::t_ee2dc05e9794b3 286,403-407
+vllm-rebase-agent/README.md
+  s_5b8d66562300a3::t_0b09e9a1c03db5 31
+  s_5b8d66562300a3::t_f1b34041423c79 3,33,71,79,104,107,111,118-122,160,168-171
+vllm-rebase-agent/run.sh
+  s_5b8d66562300a3::t_ee2dc05e9794b3 30,98
+vllm-rebase-agent/pipeline/tasks.py
+  s_5b8d66562300a3::t_ee2dc05e9794b3 367
+AGENTS.md
+  s_5b8d66562300a3::t_ee2dc05e9794b3 26,36,50
+vllm-rebase-agent/pipeline/resolve.py
+  s_5b8d66562300a3::t_ee2dc05e9794b3 82
+vllm-rebase-agent/tests/test_mirror.py
+  s_5b8d66562300a3::t_0642b6fd34bcc0 10,115-171
+  s_5b8d66562300a3::t_74d32588b0c7a7 172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "2b280e803fd07a07ff377fe4aebfdd08ca37fc23",
+  "prompts": {},
+  "sessions": {
+    "s_5b8d66562300a3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1b019-b717-7fd1-a5a7-d92a36685e51",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "ZhengWG <zwg0606@gmail.com>"
+    }
+  }
+}
