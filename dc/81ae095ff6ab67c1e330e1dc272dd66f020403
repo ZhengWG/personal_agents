@@ -1,0 +1,30 @@
+scripts/_env.sh
+  s_5b8d66562300a3::t_c47727422b8fc0 38-44
+vllm-rebase-agent/README.md
+  s_5b8d66562300a3::t_133c49e6c9a016 86-88
+vllm-rebase-agent/tests/test_verify.py
+  s_5b8d66562300a3::t_a76e704d8f2c3b 1-39,41,45-56,59-65,74-81
+  s_5b8d66562300a3::t_b869b4afbe376b 40,42-44,57-58
+  s_5b8d66562300a3::t_133c49e6c9a016 66-73
+vllm-rebase-agent/pipeline/verify.py
+  s_5b8d66562300a3::t_c47727422b8fc0 10,63-77
+  s_5b8d66562300a3::t_92c0019386dca2 78
+vllm-rebase-agent/run.sh
+  s_5b8d66562300a3::t_c47727422b8fc0 53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "dc81ae095ff6ab67c1e330e1dc272dd66f020403",
+  "prompts": {},
+  "sessions": {
+    "s_5b8d66562300a3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1b019-b717-7fd1-a5a7-d92a36685e51",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "ZhengWG <zwg0606@gmail.com>"
+    }
+  }
+}
