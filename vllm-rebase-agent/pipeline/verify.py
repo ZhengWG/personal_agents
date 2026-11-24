@@ -7,6 +7,7 @@
 也不要把一棵带冲突标记或编译不过的树推到 ant remote 上。
 """
 import os
+import subprocess
 
 from . import gitutil as g
 
@@ -58,6 +59,22 @@ def verify(entry, wt, syntax_files=None):
         if "\n<<<<<<< " in body or body.startswith("<<<<<<< "):
             markers.append(rel)
     checks.append(_check("无冲突标记残留", not markers, ", ".join(markers)))
+
+    # A clean merge can remove an upstream import still needed by an Ant override.
+    # compile() does not resolve names; lint every Python file in the Ant delta.
+    delta_pys = [rel for rel in changed if rel.endswith(".py")
+                 and os.path.isfile(os.path.join(wt, rel))]
+    if delta_pys:
+        try:
+            result = subprocess.run(
+                ["ruff", "check", "--isolated", "--select", "F821",
+                 "--output-format", "concise", "--"] + delta_pys,
+                cwd=wt, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, timeout=120)
+            checks.append(_check("Ant delta 无未定义名称（F821）",
+                                 result.returncode == 0, result.stdout.strip()))
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            checks.append(_check("Ant delta 无未定义名称（F821）", False, str(exc)))
 
     # 用内置 compile() 而不是 py_compile：后者要落一个 .pyc，
     # 指到 /dev/null 会被 Python 以 "non-regular file" 拒绝（实测踩过）。

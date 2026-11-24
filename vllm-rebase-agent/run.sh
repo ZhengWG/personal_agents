@@ -50,7 +50,7 @@ stamp() { printf '[%s +%ds] %s\n' "$(date +%H:%M:%S)" "$(( $(date +%s) - _T0 ))"
 # 加上错误信息被截断，拖了三天才查出来。
 preflight() {
   local missing=() c
-  for c in git ossutil "$AGENT_DRIVER"; do
+  for c in git ossutil ruff "$AGENT_DRIVER"; do
     command -v "$c" >/dev/null 2>&1 || missing+=("$c")
   done
   [ ${#missing[@]} -eq 0 ] && return 0

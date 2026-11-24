@@ -35,6 +35,13 @@ for _d in /usr/local/bin /opt/homebrew/bin; do
 done
 unset _d
 
+# --- Ruff (rebase verification must work under launchd's minimal PATH) ---
+for _d in "$HOME/.local/bin" /opt/homebrew/bin /usr/local/bin \
+          "$HOME/miniforge3/bin" /opt/homebrew/Caskroom/miniforge/base/bin; do
+  [ -x "$_d/ruff" ] && export PATH="$_d:$PATH" && break
+done
+unset _d
+
 # --- 代理 ---
 # 定时任务沿用本地 Clash 访问外网。交互式 shell 里并没有设这些变量，
 # 所以这里是唯一来源，不是"补一份"。
