@@ -23,7 +23,7 @@ description: Resolve conflicts from the daily vLLM rebase rehearsal in isolated 
   否则解法的依据不会被记录，报告里就成了一段没人能复核的黑历史。
 - **不要动报告里 `<!-- claude-analysis -->` 之前的内容**。那是机械产出的事实，
   和 `state/last-run.json` 一一对应，改了就对不上了。
-- 修改验收工具后，本地运行 README 中的两组 UT；修复具体适配代码时还要运行相关
+- 修改验收工具后，运行 `python3 vllm-rebase-agent/agent.py ci`。修复具体适配代码时还要运行相关
   项目 UT。没有完整依赖时如实记录未运行的测试，不能把 lint / compile 当作项目 UT。
 
 ## 步骤

@@ -4,6 +4,7 @@
     agent.py run                    # 跑一轮演练，写 state/last-run.json + reports/<date>.md
     agent.py run --repo vllm-ant    # 只跑一个仓库
     agent.py run --no-fetch         # 不抓远端（调试用，基线是本地的）
+    agent.py ci                    # 本地静态检查和 UT
     agent.py render                 # 用上一轮结果重新渲染报告
     agent.py notify                 # 按上一轮结果弹 macOS 通知
     agent.py status                 # 看配置 + 上一轮结果摘要
@@ -33,6 +34,26 @@ os.environ.setdefault("GIT_SSH_COMMAND", "ssh -o BatchMode=yes -o StrictHostKeyC
 
 def _today():
     return datetime.date.today().isoformat()
+
+
+def cmd_ci(_args):
+    checks = [
+        ["zsh", "-n", "vllm-rebase-agent/run.sh"],
+        ["zsh", "-n", "scripts/_env.sh"],
+        ["ruff", "check", "--isolated", "--select", "F401,F821", "vllm-rebase-agent", "scripts"],
+        [sys.executable, "-m", "unittest", "discover", "-s", "vllm-rebase-agent/tests", "-v"],
+        [sys.executable, "-m", "unittest", "discover", "-s", "scripts/tests", "-v"],
+    ]
+    for command in checks:
+        print("+ " + " ".join(command), flush=True)
+        try:
+            result = subprocess.run(command, cwd=paths.REPO_ROOT, timeout=120)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            print("Local CI failed: %s" % exc, file=sys.stderr)
+            return 1
+        if result.returncode:
+            return result.returncode if result.returncode > 0 else 1
+    return 0
 
 
 def cmd_run(args):
@@ -407,6 +428,9 @@ def main():
     run.add_argument("--no-fetch", action="store_true", help="不抓远端，用本地已有的 ref")
     run.add_argument("--no-push", action="store_true", help="强制关掉推送（配置已开时的保险）")
     run.set_defaults(func=cmd_run)
+
+    ci = sub.add_parser("ci", help="运行本地静态检查和 UT")
+    ci.set_defaults(func=cmd_ci)
 
     render = sub.add_parser("render", help="用上一轮结果重新渲染报告")
     render.add_argument("--date", help="写到哪一天的报告文件")
