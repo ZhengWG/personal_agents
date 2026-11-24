@@ -1,0 +1,29 @@
+vllm-rebase-agent/run.sh
+  s_5b8d66562300a3::t_56875731a4ca54 71-78
+vllm-rebase-agent/README.md
+  s_5b8d66562300a3::t_56875731a4ca54 89-98
+vllm-rebase-agent/tests/test_verify.py
+  s_5b8d66562300a3::t_56875731a4ca54 11,84-137
+  s_5b8d66562300a3::t_8a0a94d9c7ddcb 1,16-19
+  s_5b8d66562300a3::t_a3d6835d300643 138
+.agents/skills/vllm-rebase/SKILL.md
+  s_5b8d66562300a3::t_56875731a4ca54 26-27
+vllm-rebase-agent/tests/test_mirror.py
+  s_5b8d66562300a3::t_8a0a94d9c7ddcb 1,16-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "d500855e77d745c1bd8815db3c669b872d900667",
+  "prompts": {},
+  "sessions": {
+    "s_5b8d66562300a3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a1b019-b717-7fd1-a5a7-d92a36685e51",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "ZhengWG <zwg0606@gmail.com>"
+    }
+  }
+}
