@@ -86,6 +86,16 @@ python3 $A resolve finish                                  # 体检 + 落候选�
 推送验收还要求 Ruff：对相对基线的全部 Ant Python 改动运行独立 `F821` 检查，
 包括无冲突 merge，避免上游删除 import 后 Ant override 在模块导入时触发 `NameError`。
 未安装 Ruff、检查超时或失败都会阻止推送；`_env.sh` 为 launchd 探测其路径。
+每轮 `run.sh` 在重放前先运行本地 Agent 与共享启动器 UT，任一失败就停止本轮。
+本地修改后用同样命令验证：
+
+```bash
+python3 -m unittest discover -s vllm-rebase-agent/tests -v
+python3 -m unittest discover -s scripts/tests -v
+```
+
+其中回归测试覆盖无冲突 merge 删除 import 后的 `AnyRequest` 错误、两条自动推送路径
+拒绝发布，以及补回 import 后可验收推送。测试只操作临时 Git 仓库。
 独立 `agent.py mirror` 用已抓取的 `delta_source` 解析器检查所有配置分支，不依赖
 主 checkout 是否 pull；结果中的 `script_sha` 可用于核对实际脚本版本。
 

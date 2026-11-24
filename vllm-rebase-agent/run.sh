@@ -68,6 +68,14 @@ preflight() {
     exit 1
   fi
 
+  stamp "本地 UT 开始"
+  if ! $PY -m unittest discover -s "$AGENT_DIR/tests" -v \
+      || ! $PY -m unittest discover -s "$REPO/scripts/tests" -v; then
+    notify "vLLM 每日 rebase 💥 UT 失败" "本地测试未通过，未开始重放或推送 —— 看 ${LOG_FILE}"
+    exit 1
+  fi
+  stamp "本地 UT 通过"
+
   # 机械部分不需要 Agent、也不需要代理（git 走 ssh），所以无条件先跑。
   stamp "机械重放开始"
   $PY "$AGENT" run "$@"

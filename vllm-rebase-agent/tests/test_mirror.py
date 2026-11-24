@@ -1,3 +1,4 @@
+import os
 import pathlib
 import subprocess
 import sys
@@ -12,6 +13,10 @@ from pipeline import paths, report, resolve, tasks
 
 class MirrorTests(unittest.TestCase):
     def setUp(self):
+        # Keep global Git tracing from writing into temporary repos after cleanup.
+        tracing = mock.patch.dict(os.environ, {"GIT_TRACE2_EVENT": "0"})
+        tracing.start()
+        self.addCleanup(tracing.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.repo = pathlib.Path(self.tmp.name)
