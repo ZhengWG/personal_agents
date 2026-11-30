@@ -6,7 +6,8 @@ JSON to stdout (per-source counts to stderr). Codex consumes the JSON and does
 the smart part (relevance filtering, value summaries, clustering, TL;DR).
 
 Sources: GitHub (PRs via batched search + releases), arXiv (cs.LG/DC/AR/PF/CL/OS,
-inference-keyword-filtered), HuggingFace Daily Papers, Hacker News (Algolia),
+filtered for inference and LLM reinforcement learning), Hugging Face papers and
+model checkpoints, Hacker News (Algolia),
 Reddit r/LocalLLaMA (RSS), blog RSS. Every source is fault-tolerant — a failing
 source returns [] and logs a warning, never aborts the run. Honors HTTPS_PROXY.
 
@@ -71,8 +72,7 @@ BLOG_FEEDS = [
 HN_TERMS = ["vLLM", "SGLang", "TensorRT-LLM", "LLM inference", "KV cache",
             "speculative decoding", "quantization LLM"]
 
-# arXiv recent is mostly noise for an inference digest; keep only papers whose
-# title/abstract hits an inference-infra term. Permissive on purpose.
+# Keep papers whose title or abstract signals inference or language-model RL.
 ARXIV_CATS = ["cs.LG", "cs.DC", "cs.AR", "cs.PF", "cs.CL", "cs.OS"]
 ARXIV_KEYWORDS = re.compile(
     r"inference|serv(e|ing)|kv[\s-]?cache|quantiz|speculative|throughput|latency|"
@@ -80,6 +80,15 @@ ARXIV_KEYWORDS = re.compile(
     r"flash[\s-]?attention|tensor[\s-]?parallel|expert[\s-]?parallel|disaggregat|"
     r"batching|vllm|sglang|tensorrt|paged|radix|fp8|int4|int8|low[\s-]?bit|"
     r"sparsit|prun(e|ing)|distill|\bgpu\b|memory[\s-]?bandwidth|long[\s-]?context",
+    re.I)
+RL_KEYWORDS = re.compile(
+    r"\b(?:reinforcement[\s-]+learning|rlhf|rlvr|rl|grpo|gspo|dapo|ppo|"
+    r"policy[\s-]+gradients?|on[\s-]+policy[\s-]+distillation)\b", re.I)
+LANGUAGE_MODEL_KEYWORDS = re.compile(
+    r"\b(?:llms?|vlms?|language[\s-]+models?|reasoning[\s-]+models?)\b", re.I)
+MODEL_WEIGHT_FILE = re.compile(
+    r"\.(?:safetensors|gguf|onnx|pth|pt|ckpt|msgpack|tflite|h5)$|"
+    r"(?:^|/)(?:pytorch_model|adapter_model|model)(?:-\d+-of-\d+)?\.bin$",
     re.I)
 
 ATOM = "{http://www.w3.org/2005/Atom}"
@@ -333,7 +342,9 @@ def fetch_arxiv(since: str, max_results: int = 150) -> list[dict]:
                 continue
             title = " ".join((e.findtext(f"{ATOM}title") or "").split())
             summary = " ".join((e.findtext(f"{ATOM}summary") or "").split())
-            if not (ARXIV_KEYWORDS.search(title) or ARXIV_KEYWORDS.search(summary)):
+            text = f"{title}\n{summary}"
+            is_language_model_rl = RL_KEYWORDS.search(text) and LANGUAGE_MODEL_KEYWORDS.search(text)
+            if not (ARXIV_KEYWORDS.search(text) or is_language_model_rl):
                 continue
             absurl = e.findtext(f"{ATOM}id") or ""
             aid = absurl.rsplit("/abs/", 1)[-1]
@@ -367,23 +378,29 @@ def fetch_hf_papers(date: str) -> list[dict]:
 
 
 def fetch_hf_models(authors: list[str], since: str) -> list[dict]:
-    """New model/checkpoint releases from trusted HF authors — catches drops like DSpark
-    that ship as an HF model + an X post (not a GitHub release or an arXiv paper)."""
+    """Recently created model repos with weight files from official HF authors."""
     out: list[dict] = []
     for a in authors:
         try:
-            url = (f"https://huggingface.co/api/models?author={a}"
-                   "&sort=createdAt&direction=-1&limit=30")
+            url = "https://huggingface.co/api/models?" + urllib.parse.urlencode({
+                "author": a, "sort": "createdAt", "direction": -1, "limit": 30, "full": "true",
+            })
             for m in http_json(url):
                 created = (m.get("createdAt") or "")[:10]
-                if created and created < since:
-                    continue
                 mid = m.get("id") or m.get("modelId") or ""
+                if not mid or not created or created < since or m.get("private"):
+                    continue
+                if not any(MODEL_WEIGHT_FILE.search(f.get("rfilename") or "")
+                           for f in m.get("siblings") or []):
+                    continue
+                license_tag = next((tag.removeprefix("license:") for tag in m.get("tags") or []
+                                    if tag.startswith("license:")), None)
                 out.append({
                     "source": "hf_model", "id": f"hfmodel:{mid}", "repo": mid,
                     "title": mid, "url": f"https://huggingface.co/{mid}",
                     "likes": m.get("likes", 0), "downloads": m.get("downloads", 0),
-                    "created": created,
+                    "created": created, "license": license_tag,
+                    "gated": m.get("gated"), "pipeline_tag": m.get("pipeline_tag"),
                 })
         except Exception as e:  # noqa: BLE001
             warn(f"hf_models {a} failed: {e}")

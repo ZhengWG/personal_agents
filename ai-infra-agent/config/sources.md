@@ -1,7 +1,7 @@
 # daily-ai-infra — 拓源注册表（agent 的长期记忆，自生长）
 
 > **和 `repos.json` 的分工**：
-> - `repos.json` = **机器可读**，喂 `agent.py fetch`，决定每天抓哪些仓的 PR/Release。
+> - `repos.json` 供 `agent.py fetch` 读取。`tracked` 配置要抓的 PR / Release，`discovery.hf_authors` 配置模型权重来源。
 > - `sources.md`（本文件）= **人类可读**，记「方向」和「术语」。`discover.py` 读这里的
 >   「已知术语」判断什么算新；Claude 每天把新发现 append 到「候选观察」。
 >
@@ -10,7 +10,7 @@
 >
 > **只存源与术语，不存任何凭据。**
 
-## 核心盘（稳定监控，真值在 `repos.json` 的 `tracked`）
+## 核心盘（稳定监控）
 
 本节只是给人看的摘要，**改动请改 `repos.json`**，不要只改这里。
 
@@ -26,10 +26,13 @@ KV / 通信 / 并行：`kvcache-ai/Mooncake` · `deepseek-ai/DeepEP` · `deepsee
 投机解码 / MLA：`deepseek-ai/DeepSpec` · `deepseek-ai/FlashMLA` · `lightseekorg/tokenspeed`
 生态：`huggingface/transformers`
 端侧单模型引擎：`Niko1221/Strata`（releases-only）
+大模型 RL / 后训练：`verl-project/verl` · `THUDM/slime` · `radixark/miles` ·
+`areal-project/AReaL` · `OpenRLHF/OpenRLHF` · `huggingface/trl`
 
 ### 其他源（见 `agent.py fetch`）
-arXiv（cs.LG/DC/AR/PF/CL/OS，推理关键词预筛）· HuggingFace Daily Papers · HF 模型发布
-（deepseek 等组织）· Hacker News（Algolia）· Reddit r/LocalLLaMA · 11 个博客 RSS ·
+arXiv（cs.LG/DC/AR/PF/CL/OS，推理和大模型 RL / 后训练预筛）· Hugging Face Daily Papers ·
+Hugging Face 官方模型权重发布（组织见 `repos.json` 的 `discovery.hf_authors`）·
+Hacker News（Algolia）· Reddit r/LocalLLaMA · 11 个博客 RSS ·
 LMSYS/SGLang blog（无 RSS，解析其 Next.js 内嵌 JSON —— 见 `pipeline/fetch.py:fetch_lmsys`）
 
 ### 自动发现机制（`agent.py fetch` 里的 `discovery` 配置）
@@ -140,8 +143,6 @@ LMSYS/SGLang blog（无 RSS，解析其 Next.js 内嵌 JSON —— 见 `pipeline
 - AFD（Attention-FFN Disaggregation）— 2026-08-08 — 把 decode 阶段的 attention 与 FFN 拆到不同 GPU 池，PD 分离之后的下一级拆分粒度（arXiv:2605.28302、2601.21351）；NVIDIA 收 Groq IP 的技术动机
 - SpecForge（`sgl-project/SpecForge`）— 2026-08-08 — SGLang 的投机解码**训练**栈，v0.3.0 把 target/draft 训练解耦成分离式 + 共置两种模式，并放出 SpecBundle 开源 draft 模型系列；投机解码从「推理技巧」变成「要配套训练基建」的信号
 - vllm-ascend（`vllm-project/vllm-ascend`）— 2026-08-08 — vLLM 官方社区维护的昇腾硬件插件，国产卡适配的主入口之一，先挂观察
-- Miles（SGLang 生态的 RL / 训练框架）— 2026-08-08 — 与 SGLang rollout 深度绑定，Day-0 模型支持、MXFP8/NVFP4 RL 都从这里出；不是推理引擎但强影响推理侧精度格式，挂观察
-
 - colibri（`JustVugg/colibri`）— 2026-09-22 — 纯 C 的前沿 MoE（744B–2.8T）消费级硬件引擎：VRAM/RAM/NVMe 三级统一层级、路由感知 expert 预取 + 学习式 expert 缓存，37k stars（Trending）；和 kimi-k3-in-c / ds4 同一谱系但更工程化。**2026-10-26 补记**：同作者 `JustVugg/lumabri`（基于 colibri 的局域网多机按层切分推理，2026-08 建仓，10-22 上 Show HN）并入本条观察
 - turbo-fieldfare（`drumih/turbo-fieldfare`）— 2026-09-22 — Swift+Metal 把 Gemma 4 26B-A4B 跑进 ~2GB RAM：常驻 1.35GB 共享核 + KV，expert 从 SSD 按 LFU 流式加载，M5 上 31–35 tok/s，6.8k stars
 - InferenceX（`SemiAnalysisAI/InferenceX`）— 2026-09-22 — SemiAnalysis 的持续推理基准平台：DeepSeek V4 / Kimi K3 / MiniMax M3 × GB200 NVL72 / B200 / MI355X × vLLM / SGLang，每日自动跑；2025-10 起，之前漏掉了
@@ -330,6 +331,7 @@ LMSYS/SGLang blog（无 RSS，解析其 Next.js 内嵌 JSON —— 见 `pipeline
 > 提升：`- <源> — promoted <日期> — 已加入 repos.json tracked`
 > 淘汰：`- <源> — dropped <日期> — <为什么不跟了>`
 
+- Miles（`radixark/miles`）— promoted 2026-11-29 — 已加入 `repos.json` 的 `tracked`，跟踪 PR 和 Release。2026-08-08 起观察 SGLang rollout、Day-0 模型支持及 MXFP8/NVFP4 RL。
 - LMDeploy（`InternLM/lmdeploy`）— promoted 2026-08-07 — 已在 repos.json tracked 中
 - DeepJIT（`deepseek-ai/DeepJIT`）— promoted 2026-09-22 — org-watch 自动进 repos.json tracked；header-only C++20 JIT 运行时，CUDA + 昇腾 NPU 双后端，DeepGEMM 全部 kernel 经它运行时编译
 - DeepSelect（`deepseek-ai/DeepSelect`）— promoted 2026-09-22 — org-watch 自动进 repos.json tracked；DSA（V3.2/V4/V4.1）TopK + 采样器 kernel，比 torch.topk 快 2–20x

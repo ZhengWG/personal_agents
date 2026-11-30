@@ -93,9 +93,24 @@ class AgentRunnerTests(unittest.TestCase):
         self.assertIn("remaining: --fix 9242 --keep-pod", proc.stdout)
 
     def test_claude_default_does_not_receive_codex_model(self):
-        proc, calls = self.run_driver("success", flags=("--driver", "claude"))
+        proc, calls = self.run_driver(
+            "success", flags=("--driver", "claude"),
+            settings={"AGENT_CODEX_DEFAULT_MODEL": "gpt-6.2-astra", "AGENT_CODEX_DEFAULT_EFFORT": "xhigh"})
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertNotIn("--model", calls[0]["args"])
+        self.assertEqual(calls[0]["args"][2:4], ["--effort", "high"])
+
+    def test_command_defaults_are_used_after_local_options(self):
+        settings = {"AGENT_CODEX_DEFAULT_MODEL": "gpt-6.2-astra", "AGENT_CODEX_DEFAULT_EFFORT": "xhigh"}
+        proc, calls = self.run_driver("success", settings=settings)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("gpt-6.2-astra", calls[0]["args"])
+        self.assertIn('model_reasoning_effort="xhigh"', calls[0]["args"])
+        proc, calls = self.run_driver(
+            "success", settings=settings, config="AGENT_MODEL=custom-model\nAGENT_EFFORT=medium\n")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("custom-model", calls[0]["args"])
+        self.assertIn('model_reasoning_effort="medium"', calls[0]["args"])
 
     def test_environment_overrides_local_configuration(self):
         proc, calls = self.run_driver(

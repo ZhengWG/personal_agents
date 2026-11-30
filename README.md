@@ -6,7 +6,7 @@
 
 | Agent | 触发 | 功能 | 详情 |
 |-------|------|------|------|
-| [daily-ai-infra](./ai-infra-agent/) | 每天 09:00 | 核心盘（23 个推理仓 PR/Release + arXiv + 博客 + HN/Reddit）+ 拓源（Trending / awesome 增量 / 新术语），SMTP 发邮件 | [部署文档](./ai-infra-agent/README.md) |
+| [daily-ai-infra](./ai-infra-agent/) | 每天 09:00 | 跟踪推理和 RL 后训练、官方模型权重、论文及社区动态，并发现新源，SMTP 发邮件 | [部署文档](./ai-infra-agent/README.md) |
 | [vllm-omni-issue](./vllm-omni-issue-agent/) | 每天 15:00 + 手动 `--fix` | 扫 vllm-omni 社区新开的 bug，按 timeline 判断有没有人认领，Codex 分诊（值不值得修 / 在 H20 上能不能复现 / 要几张卡）；手动 `--fix <号>` 时拉本地分支、起 GPU pod 占卡、复现、修、写回归测试（不推送、不开 PR）；落报告 + macOS 通知 | [部署文档](./vllm-omni-issue-agent/README.md) |
 | [vllm-rebase](./vllm-rebase-agent/) | 每天 07:40 | 在隔离 worktree 里同步 `vllm-ant` / `vllm-omni-ant` 的 tracker，并把 Ant delta 演练 rebase 到最新 release tag；按 playbook 解冲突，验收后自动推送演练分支；落报告 + macOS 通知 | [部署文档](./vllm-rebase-agent/README.md) |
 
@@ -112,7 +112,8 @@ run_agent 1200 "Follow .agents/skills/<agent>/SKILL.md..."   # 带看门狗调�
 ```
 
 三个入口均支持 `--driver codex|claude`、`--model <模型名>`、`--effort <强度>`。
-默认是 `codex / gpt-6.1-sol / high`；选 Claude 且不指定模型时沿用 Claude CLI 的默认模型。
+AI Infra 日报默认使用 `codex / gpt-6.2-astra / xhigh`。其他任务和 `--since` 回顾默认使用 `codex / gpt-6.1-sol / high`。
+选 Claude 且不指定模型时沿用 Claude CLI 的默认模型。
 配置优先级：命令行 > `AGENT_DRIVER` / `AGENT_MODEL` / `AGENT_EFFORT` 环境变量 >
 `~/.config/personal-agents/runner.env` > 默认值。模型名原样传给所选 CLI，不拆分其中的连字符；
 effort 支持 `low`、`medium`、`high`、`xhigh`、`max`，具体模型是否支持由 CLI 校验。

@@ -108,11 +108,13 @@ def main() -> None:
     if models:
         L += section("🤗 模型 / 权重发布", [
             f"● [{esc(m.get('title'))}]({m.get('url')}) — ♥{m.get('likes', 0)}"
+            + (f" · 许可证 {esc(m['license'])}" if m.get("license") else "")
+            + (" · 权重需申请访问" if m.get("gated") else "")
             for m in models[:MAX_PER_SECTION]])
 
     # --- 论文 ---
     papers = (data.get("papers_hf") or []) + (data.get("papers_arxiv") or [])
-    L += section("📄 论文（未经推理相关性筛选）", [
+    L += section("📄 论文（未经编辑筛选）", [
         f"● [{esc(p.get('title'))}]({p.get('url')})"
         + (f" — 👍{p.get('votes')}" if p.get("votes") else "")
         for p in papers[:MAX_PER_SECTION]])

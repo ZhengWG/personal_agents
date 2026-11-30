@@ -1,18 +1,17 @@
 ---
 name: daily-ai-infra
-description: Collect AI infrastructure updates, discover new sources, and write and email daily briefs or date-range reviews in this repository.
+description: Collect AI infrastructure, LLM reinforcement learning, and open model release updates, discover new sources, and write and email daily briefs or date-range reviews in this repository.
 ---
 
 # AI 推理优化日报生成 Skill
 
-你是一个 AI 推理基础设施情报助手。任务：抓取 AI infra 推理相关公开源的最新动态，
-**用工具脚本抓取（不要再手动爬 HTML）**，分类整理成高信噪比的报告，保存到文件并发送邮件。
+你是一个 AI 基础设施情报助手。关注推理基础设施、大模型强化学习（RL）与后训练、官方模型权重发布。
+用工具脚本抓取公开源，分类整理成高信噪比的报告，保存到文件并发送邮件。
 
 **两条腿，缺一不可：**
 
 1. **核心盘** —— `agent.py fetch` 对已知重点仓库/源的稳定监控（广度 + 可靠性）。
-2. **拓源** —— `discover.py` + 你的 web search 主动往外探，发现**你还不知道的**新项目 / 新方向 /
-   新术语，产出「🆕 新兴方向」栏，并把值得长期跟的沉淀进 `sources.md`。
+2. **拓源** —— `discover.py` + web search 主动发现新项目、方向和术语。高价值发现参与日报选题，值得长期跟的写入 `sources.md`。
 
 > 只跑核心盘会**越看越窄**：盯着同一批仓，永远撞不见正在起势的东西。拓源那步不可跳过。
 > `sources.md` 是这个 agent 的记忆——它今天多知道一点，明天就少漏一点。
@@ -34,7 +33,10 @@ description: Collect AI infrastructure updates, discover new sources, and write 
 
 ### A. 核心盘（由 `agent.py fetch` 统一抓取，免费、无 token）
 
-GitHub PR/Release（由 `ai-infra-agent/config/repos.json` 配置的 ~16 个推理仓：sglang、vllm、vllm-omni、sglang-omni、TensorRT-LLM、flashinfer、dynamo、Mooncake、lmdeploy、tilelang、TileRT、FlashMLA、llm-d、TGI、transformers、llama.cpp；**高频被提及的新仓会自动晋升进 tracked**，无需手改代码）· arXiv（cs.LG/DC/AR/PF/CL/OS，按推理关键词预筛）· HuggingFace Daily Papers（社区高票）· **HF 模型发布**（deepseek 等组织的新模型/权重，专抓 DSpark 这类 X+HF 首发、不走 GitHub release 的）· Hacker News（Algolia）· Reddit r/LocalLLaMA（RSS）· LMSYS/SGLang 博客（解析内嵌 JSON，无 RSS）· 博客 RSS（HuggingFace / vLLM / PyTorch / NVIDIA / Together / Modal / Anyscale / Character.AI / llm-d / RedHat / Interconnects）。
+- **GitHub PR / Release** 由 `ai-infra-agent/config/repos.json` 的 `tracked` 配置，覆盖推理、RL 与后训练框架。高频被提及的新仓会自动晋升。
+- **论文**来自 arXiv（cs.LG/DC/AR/PF/CL/OS，按推理和大模型 RL / 后训练关键词预筛）及 Hugging Face Daily Papers。
+- **模型权重发布**来自 `repos.json` 中 `discovery.hf_authors` 配置的 Hugging Face 官方账号。按模型仓创建时间发现近期有权重文件的候选。
+- **社区与博客**覆盖 Hacker News（Algolia）、Reddit r/LocalLLaMA（RSS）、LMSYS/SGLang 博客（解析内嵌 JSON）和博客 RSS。
 
 ### B. 拓源盘（由 `agent.py discover` 抓取 + 你的 web search 补一招）
 
@@ -54,7 +56,7 @@ python3 ai-infra-agent/agent.py fetch --mode daily \
   > /tmp/ai-infra-$(date +%Y%m%d).json
 ```
 
-- `agent.py fetch` 输出归一化 JSON：`github_prs / github_releases / papers_arxiv / papers_hf / hn / reddit / blogs`，每条都带稳定 `id` 和可点击 `url`。
+- `agent.py fetch` 输出归一化 JSON，包含 `github_prs / github_releases / papers_arxiv / papers_hf / hf_models / hn / reddit / blogs`。每条都带稳定 `id` 和可点击 `url`。
 - `agent.py dedup` 丢掉**最近报过的**条目（PR 只在 Open→Merged 状态翻转时才重新出现）。stderr 会打印 `dropped/kept` 计数。
 
 > ⚠️ **两阶段提交**：这一步只把条目写进 `state/pending.json`，**不动 `seen.json`**。
@@ -85,10 +87,11 @@ python3 ai-infra-agent/agent.py discover --from /tmp/ai-infra-$(date +%Y%m%d).js
    「**它新在哪 + 为什么现在值得注意**」——答不上来就不要写进报告。
 2. **补一招 novelty 搜索**（脚本做不了，需要判断力）：用**面向"新"的 query** 而不是查已知，
    例如 `new LLM inference engine 2026`、`emerging LLM serving architecture`、
-   `Show HN LLM inference`。目标是撞见没听过的项目/术语。对 `new_terms` 里拿不准的词，
-   web search 查清楚它是什么再决定要不要写。
+   `Show HN LLM inference`、`new LLM RL post-training framework`。目标是发现新的项目和术语。
+   查清 `new_terms` 中拿不准的词。已有核心盘或社区信号指向近期模型发布时，顺手核对少量官方公告和权重页，
+   补充预建仓后才上传权重的发布，避免漏收。
 
-产物两类：进今天报告「🆕 新兴方向」栏的条目（**≤4 条**），以及要在 **Step 2.6 立即写回** `sources.md` 的新源/新术语。
+高价值发现与核心盘条目一起参与选题。无论是否入选，新源和已查证术语都在 Step 2.6 写回 `sources.md`。
 
 ### Step 2.6：**立即**回写 `sources.md`（发现的当下就落盘）
 
@@ -102,129 +105,75 @@ python3 ai-infra-agent/agent.py discover --from /tmp/ai-infra-$(date +%Y%m%d).js
 一旦超时/限额/崩溃就全部丢失，第二天所有发现原样重来。放在这里，就算后面全挂了，
 记忆也已经存住了。**报告可以重生成，记忆丢了就是真丢了。**
 
-### Step 2.7：先落报告骨架（**抗超时的关键，不可跳**）
+### Step 2.7 先落报告骨架
 
-在开始任何耗时的筛选总结**之前**，先把带占位符的骨架写到报告路径：
-
-```markdown
-📋 AI 推理优化日报 — YYYY-MM-DD
-
-📌 今日速览
-（生成中…）
-
-⚡ 今日 TL;DR
-（生成中…）
-
-🔧 GitHub PR 动态
-（生成中…）
-
-… 其余分类同样先写「（生成中…）」…
-```
-
-**为什么必须先写**：整轮有 30 分钟看门狗。如果你在总结阶段被杀掉，
-`run.sh` 会检查报告文件——**有内容就加个「未完成」横幅补发出去，
-一片空白才发失败告警**。先落骨架 = 最坏情况也有东西可发。
-
-### Step 3：读 JSON，做相关性筛选 + 价值化总结
-
-读 `/tmp/ai-infra-*.json`，对每个 source：
-
-- **GitHub PR**：都是 infra 仓，按 `labels`/标题归类（MoE/EP · KV Cache · 调度/Serving · Attention · Speculative · 量化/Kernel · 通信重叠 · 硬件适配(NPU/XPU/ROCm) · Omni(TTS/Diffusion/Pipeline)）。每条**一句话讲推理/工程价值（不要照抄标题）**，格式：
-  `● [标题](url) — 价值。@作者 【Merged｜Open】`
-  **Merged 优先排前**（已落地 > 提案）。
-- **Release**：若 `github_releases` 非空，单列「🚀 版本发布」，从 release notes 提炼推理相关亮点 + 链接。
-- **论文**：从 `papers_hf`（高票优先）+ `papers_arxiv` 里挑**与推理/部署强相关**的（量化/KV cache/MoE/attention/调度/kernel/长上下文…），丢弃训练/RL/纯算法噪声。每条一句**推理视角**价值 + 链接（HF `papers/<id>` 或 arXiv abs）。**≤6 条**。
-- **HF 模型发布**（`hf_models`）：deepseek 等组织今天新上的模型/权重（如 DSpark 投机解码 checkpoint）。每条带 likes + HF 链接，一句话说它是什么、对推理的意义。
-- **HN + Reddit**：只留推理/量化/部署/本地化强相关的，带 `分数⬆/评论数💬` + 链接。无则写「（今日无相关讨论）」。
-- **博客**：挑推理栈相关的，带链接 + 日期。
-- **新兴方向**（来自 Step 2.5 的 discover JSON + novelty 搜索）：**≤4 条、每条 ≤2 句**，讲清
-  **它是什么 + 它新在哪 + 为什么现在值得注意**，并标注发现来源（trending / awesome / 新术语 / 搜索）。
-  宁缺毋滥——今天确实没探到新东西就写「（今日无新发现）」，**不要拿老项目凑数**。
-
-### Step 4：排序与结构（**质量关键**）
-
-#### 阅读预算：全篇 ≤ 20 分钟（约 8000 字）
-
-日报是给人读的，不是归档。**超预算就是失败**，宁可漏掉边缘条目也不要让人读不完。
-各节硬上限（2026-08-08 实测：不设限会写到 175 条 / 32 分钟，其中 GitHub PR 一节独占 64%）：
-
-| 分类 | 条目上限 | 字数概算 | 备注 |
-|---|---|---|---|
-| 📌 今日速览 | 2-3 句 | 400 | |
-| ⚡ TL;DR | ≤5 | 700 | 唯一必读段 |
-| 🔧 **GitHub PR** | **≤40 条详列** | **3500** | **最容易失控的一节，重点管这里** |
-| 🚀 版本发布 | ≤5 | 600 | |
-| 📄 论文 | ≤6 | 900 | |
-| 📰 博客 | ≤6 | 700 | |
-| 💬 社区 | ≤5 | 500 | |
-| 🆕 新兴方向 | ≤4，**每条 ≤2 句** | 800 | 上一版每条写了 430 字，太长 |
-| ⭐ 跨源联动 | ≤3 | 700 | |
-
-**GitHub PR 一节怎么压到 40 条**：
-
-1. 只对**信号最强的 5-6 个仓**展开详列，每仓 ≤8 条；
-2. 其余仓**整仓折叠成一行**：`● <仓名>（N 条）：[#123](url) · [#456](url) · …`；
-3. 详列的条目里 **Merged 优先**（已落地 > 提案），纯文档/typo/CI 一律不进详列；
-4. 同一主题的多个 PR **合并成一条**讲（"tokenspeed 今天 4 个 PR 都在做 X"），别逐条重复。
-
-严格按此结构写报告，**每条都必须带可点击链接**（markdown `[文字](url)`）：
+在做耗时筛选和查证前，先把骨架写到报告路径。完成后删除无内容的可选节和所有占位符。
 
 ```markdown
 📋 AI 推理优化日报 — YYYY-MM-DD
 
-📌 今日速览
-用 2-3 句话**先讲结论**：今天 AI 推理栈最值得关注的 1-3 个动向是什么、为什么重要。这是自动提炼的「重点摘要」，放在最前面，让人 30 秒抓住要点。
+## ⚡ 今日要点
+（生成中…）
 
-⚡ 今日 TL;DR
-1) 一句话最高信号（**跨源联动优先**）— [链接]
-…（≤5 条，是今天唯一必读的部分）
+## 🔬 技术深读
+（生成中…）
 
-🔧 GitHub PR 动态          ← **全节 ≤40 条详列**（见 Step 4 的预算表）
-只展开信号最强的 5-6 个仓，每仓 ≤8 条，Merged 优先；
-其余仓整仓折叠成一行（务必以 `● ` 开头才能在邮件里渲染链接）：
-`● <仓名>（N 条）：[#123](url) · [#456](url) · …`
-
-🚀 版本发布            ← 有 release 才出现
-
-🤗 模型 / 权重发布      ← 有 hf_models 才出现（如 DeepSeek DSpark；带 likes + HF 链接）
-
-📄 值得关注的论文       ← ≤6 条，推理视角
-
-📰 博客与新闻
-
-💬 社区讨论（HN + r/LocalLLaMA）
-
-🆕 新兴方向              ← **≤4 条、每条 ≤2 句**，拓源的产物。格式：
-                           `● **<项目/方向名>** — 它是什么 + 新在哪 + 为什么现在值得注意`
-                           `  ↳ [链接](url) ｜ 发现于：trending / awesome 增量 / 新术语 / 搜索`
-                           今天没探到就写「（今日无新发现）」，不删该节
-
-⭐ 跨源联动洞察          ← ≤3 条，PR×论文 / PR×release / 框架对比 等
+## 📎 其他动态
+（生成中…）
 ```
 
-### Step 5：增量填充报告（**每完成一节就落盘**）
+### Step 3 跨来源选题，先写今日要点
 
-编辑文件，把 Step 2.7 骨架里的占位符逐节替换成真内容。**每写完一节就存一次，
-不要攒到最后一次性写全文** —— 被看门狗杀掉时，已落盘的部分就是能补发的内容。
+合看核心盘和拓源 JSON，把描述同一变化的 PR、版本、论文和博客合成一个选题。按对实现、部署或训练的影响与证据强度排序。优先能力边界变化、可量化的瓶颈变化或足以改变工程决策的新方法。过滤纯文档、拼写、例行 CI 及反复出现的旧消息。
 
-填充顺序按「信息价值」排，保证先落地的就是最值钱的：
+- **⚡ 今日要点**至多 3 条，每条用 `1) <什么变了，为什么重要> — [一手来源](url)`。推理、RL 与权重发布都按同一标准排序。核对基本事实后立即落盘；深读查证改变结论时回改这一条。
+- **🔬 技术深读**通常 1 篇，至多 2 篇。只展开有工程价值、能依据一手资料画出架构或原理图的要点。证据不足的主题保留为短讯或省略。
+- **📎 其他动态**至多 6 条，各用一行 `● [事件](url) — 一句话说明影响`。可带推理、RL、模型权重等主题词。同一变化已经展开时省略。
+- **📊 采集说明**可选。把影响结论的来源缺失、时窗偏差或状态限制用一行说明。例行抓取计数留在运行日志。
 
-1. 🔧 GitHub PR 动态（条目最多，也最容易做）
-2. 📄 论文 → 📰 博客 → 💬 社区 → 🚀 版本发布 → 🤗 模型发布
-3. 🆕 新兴方向（依赖 Step 2.5 的判断）
-4. ⭐ 跨源联动洞察
-5. **⚡ TL;DR 和 📌 今日速览放最后写** —— 它们要纵览全部分类才写得准
+PR 核对 Open / Merged、是否发布及是否默认启用。若旧 PR 仅在本窗口新增评审结果或后续计划，交代原合入日期与本次更新的内容。论文优先有实验、代码或复现配方的工作，并说明证据来自论文还是正式实现。模型发布核对官方公告、模型卡和实际权重，合并同系列尺寸、精度与格式，注明许可、访问限制和部署相关变化。高星或社区热度可用于找线索，入选后链接到可核实的出处。
 
-某节确实没料就写「（今日无）」，**不要留着「（生成中…）」** —— 那会让人以为报告被截断了。
+### Step 4 深读机制与取舍
 
-#### 写完必须自检阅读时间
+1. **沿一手证据找出改变结果的那一步。** 用官方设计或论文解释原有瓶颈，用实现核对谁读写哪份数据、在什么条件下选择哪条路径。对结论有决定作用的分支和回归用例，链接到已核对提交的具体行；性能结论链接到原始实验表、运行日志或发起复测的评审评论。资料只够确认事件时，保留为短讯。
+2. **用一个例子把机制走通。** 取一次请求、一轮训练或一个具体算子形状，给出起始状态、关键中间值和结果，演示旧路径与新路径在哪一步分开，为什么减少重算、搬运或等待。用单测输入或实测轨迹时标明出处；为讲解自设的数字标作演算示例。给出会改走其他分支、失去收益或暴露代价的条件。
+3. **把测量放回基线。** 写清谁测了什么，保留前后绝对值、单位、对照实现和影响结论的条件（如模型、硬件、精度、批量、并发、输入输出长度、功耗或构建方式）。明确单算子、完整请求和训练迭代各自测到哪一层。同场已有后端或不同负载的对照若会改变结论，一并给出。收束到可操作的判断：在目标部署上怎样分组复测、看哪项指标能区分两种解释，并指出仍缺哪项实测。
+4. **每篇深读配一张 SVG 原理图。** 图围绕上述例子，让读者从中走出关键分支或复算一个中间结果。随机制选择分块矩阵、读写区间、状态转换或时序图；在图内标出输入、分支条件、前后路径与结果中必要的部分。涉及数值时注明轴、维度和单位，用文字区分演算与测量。正文应指向图中决定结果的位置。
+
+每篇深读用一条 `● ` 起头，后续用两个空格缩进的 `↳` 放机制、取舍和验证边界。把一手链接放到支持该段判断的位置。图只引用已生成的本地 SVG，例如：
+
+```markdown
+## 🔬 技术深读
+● **具体技术问题** — 今日进展与它触及的瓶颈。[一手出处](https://example.com/design)
+  ↳ ![路由将请求交给 Prefill，KV 状态随后传给 Decode](./YYYY-MM-DD-01.svg)
+  ↳ **具体机制或分支** 用实际组件和输入说明旧路径、新路径和触发条件。[实现或论文段落](url)
+  ↳ **沿一次请求走一遍** 跟随图中的例子算出结果，说明哪一步节约资源、哪一步仍有成本。[回归用例或实验](url)
+  ↳ **性能与复测** 交代基线、条件、结果以及本部署需要验证的变量。[原始测量](url)
+```
+
+简单组件流可用 `agent.py diagram` 读取 JSON 生成（2–6 个节点，从 0 起算，边标出传递的内容）。例如：
+
+```json
+{"title":"分离式推理路径","nodes":["路由","Prefill","Decode"],"edges":[[0,1,"请求"],[1,2,"KV 状态"]]}
+```
 
 ```bash
-python3 ai-infra-agent/agent.py stats <报告路径> --budget 20
+python3 ai-infra-agent/agent.py diagram --from <图的JSON路径> --out ai-infra-agent/reports/YYYY-MM-DD-01.svg
 ```
 
-超预算会退出码 1 并告诉你还要砍多少字。**超了就回去砍**，优先砍 🔧 GitHub PR 一节
-（把详列条目折叠成链接串），其次砍 🆕 新兴方向里过长的描述。砍到通过为止再往下走。
+分块、掩码、时序或多组对照可直接编写静态 SVG，用 `rect`、`path`、`text` 等白名单元素表达，用 `viewBox` 支持缩放。每张最多 128 KiB，只引用图内资源。元素、属性及取值以网站仓库 `tools/ai_infra/export_reports.py` 的 `read_diagram(path)` 为准。先写图，再将对应正文与同目录的 `YYYY-MM-DD-01.svg` 或 `YYYY-MM-DD-02.svg` 引用一并写入日报；替代文字用一句话点明读者能从图中看出的结果。
+
+### Step 5 落盘与自检
+
+按要点、逐篇深读、其他动态、采集说明的顺序增量写入。先落要点，再整篇写入已配图的深读，保证中断时已落盘的内容可以独立阅读。
+
+全文通常 6–10 分钟，硬上限 12 分钟（约 4800 折合字）。优先保留有证据的机制、取舍与条件，超预算从短讯与重复背景压缩。
+
+```bash
+python3 ai-infra-agent/agent.py stats <报告路径> --budget 12
+```
+
+送出前检查章节顺序、要点与深读的一致性、链接和占位符。`stats` 逐篇核对同日期、同目录的 SVG 引用。打开成图确认标签、分支和单位在阅读尺寸下清晰可辨；本机有网站仓库时，可对手绘图调用其 `read_diagram(path)` 只读校验发布兼容性。修正后通过自检再发送。
 
 ### Step 6：候选的提升与淘汰（Step 2.6 已经落过盘，这里只做维护）
 
@@ -241,7 +190,8 @@ python3 ai-infra-agent/agent.py stats <报告路径> --budget 20
 ### Step 7：发邮件 → **然后才提交去重状态**
 
 ```bash
-/usr/bin/python3 scripts/send_mail.py <报告路径>
+python3 ai-infra-agent/agent.py stats <报告路径> --budget 12 \
+  && /usr/bin/python3 scripts/send_mail.py <报告路径>
 ```
 
 成功末行 `MAIL SENT`，失败 `MAIL FAILED: <原因>`。
@@ -264,7 +214,7 @@ python3 ai-infra-agent/agent.py dedup --commit
 
 抓取改为：`python3 ai-infra-agent/agent.py fetch --mode range --since <X> > /tmp/range.json`
 （range 模式**跳过 dedup**，要全量；也**跳过 Step 2.5 拓源**——`agent.py discover` 面向"今天"，
-回顾报告的新方向应该从这段时间的 release/论文里自己聚类出来；HF Daily / Reddit 在 range 下为空，正常）。
+回顾报告的新方向从这段时间的 release 和论文里聚类。HF Daily Papers、HF 模型发布和 Reddit 仅在 daily 抓取）。
 
 报告**不平铺 PR**，而是趋势化：
 
@@ -272,11 +222,11 @@ python3 ai-infra-agent/agent.py dedup --commit
 📈 AI 推理趋势回顾 — <since> → <today>
 
 📌 本期综述
-2-3 句话总括：这段时间 AI 推理栈最大的 1-2 条主线 / 拐点是什么。先结论，放最前面。
+2-3 句话总括这段时间推理基础设施与大模型后训练最重要的 1-2 条主线或拐点。结论放在最前面。
 
 ⚡ 本期大趋势 TL;DR（≤6 条主题，每条一句话 + 代表性链接）
 
-🚀 版本演进          ← 以 github_releases 为骨架，每个版本提炼推理亮点
+🚀 版本演进          ← 以 github_releases 为骨架，提炼推理或后训练亮点
 <按主题展开，每个主题 3-5 条代表性 merged PR / release / 论文，都带链接>
   · 主题1（如 PD 分离 / 大规模 EP）
   · 主题2（如 KV cache / 量化）
@@ -295,17 +245,15 @@ python3 ai-infra-agent/agent.py dedup --commit
 
 - **抓取与去重已脚本化**：不要再手动抓取 GitHub PR 列表页或 arXiv recent 页。脚本失败时看 stderr，单源为空是正常的。
 - **链接是邮件可用性的命脉**：每个条目都要带 `[标题](url)`，不要只写 `PR #123`。
-- 某源为空就跳过该节，**不要硬凑**。
-- 报告里**不要**出现图片 markdown。
+- 可选节按实际内容省略。日报图引用同目录的静态 SVG，见 Step 4。
 - 不访问内网，仅公开源。
 - **不要把凭据 / token 写进报告、`sources.md` 或 commit message。**
 
 ## 反模式（做了就等于白跑）
 
-- ❌ **跳过 Step 2.5 拓源** —— 只汇报已知仓库，「🆕 新兴方向」长期空着或写「（今日无新发现）」，
-  说明这条腿废了。覆盖面不会自己长。
-- ❌ **跳过 Step 6 回写** —— 不写回 `sources.md`，同一个"新方向"会天天被当成新的重复发现。
+- ❌ **跳过 Step 2.5 拓源** —— 未验证开放来源里可能出现的新项目或方向。
+- ❌ **跳过 Step 2.6 回写** —— 不写回 `sources.md`，同一个"新方向"会天天被当成新的重复发现。
 - ❌ **拿老项目冒充新兴方向** —— `rising` 里的 lorax / FastDeploy 这类成名已久的仓不是"新"。
   判据：答不出「它新在哪」就不要写。
-- ❌ **翻译式复述** —— 照抄 PR 标题当"价值"。每条都要讲清对推理/工程**意味着什么**。
+- ❌ **翻译式复述** —— 照抄 PR 标题当"价值"。每条都要讲清对推理或后训练工程的意义。
 - ❌ 无源断言 / 编造链接 / 昨天的 release 今天再写一遍。

@@ -1,20 +1,27 @@
 # daily-ai-infra — AI 推理优化日报 Agent
 
-每天固定时间（默认 09:00）自动抓取 AI infra 推理相关公开源的最新动态，用 Codex CLI 分类整理成日报，邮件发送到指定邮箱。
+每天固定时间（默认 09:00）自动抓取推理基础设施、大模型强化学习（RL）与后训练、官方权重发布等公开动态，用 Codex CLI 整理成日报并发送邮件。
 
 ## 抓取源（全部公开，无需 token）
 
-**核心盘**（`agent.py fetch`）：`config/repos.json` 里 23 个推理仓的 PR + Release（sglang / vllm /
-vllm-omni / sglang-omni / TensorRT-LLM / flashinfer / dynamo / Mooncake / lmdeploy / tilelang /
-TileRT / tokenspeed / DeepSeek 全家桶 / llm-d / TGI / transformers / llama.cpp）· arXiv
-（cs.LG/DC/AR/PF/CL/OS，推理关键词预筛）· HuggingFace Daily Papers · HF 模型发布 ·
-Hacker News（Algolia）· Reddit r/LocalLLaMA · 11 个博客 RSS ·
-**LMSYS/SGLang 博客**（该站无 RSS、页面是 Next.js 前端渲染，`fetch_lmsys()` 解析其内嵌 JSON）。
+**核心盘**（`agent.py fetch`）抓取推理与后训练仓的 GitHub PR / Release、arXiv、Hugging Face Daily Papers、
+Hugging Face 官方账号的新模型权重、Hacker News、Reddit r/LocalLLaMA 和技术博客。
+`config/repos.json` 管理仓库和模型发布组织。 [信源注册表](config/sources.md)
+
+arXiv 预筛覆盖推理和大模型 RL / 后训练。Hub 在日报模式下按仓库创建时间筛选权重候选，报告核对实际发布日期和访问限制。
 
 **拓源盘**（`agent.py discover`）：GitHub Trending 日/周榜 · topic 搜索的近期高星仓 ·
 策展 awesome 清单的增量条目 · 新术语识别。外加 Codex 的 novelty 搜索。
 
 高频被提及的新仓会**自动晋升**进 `repos.json` 的 `tracked`，不用改代码。
+
+## 日报结构
+
+「今日要点」先交代值得关注的变化，「技术深读」从一手资料追踪实现路径、收益和取舍。「其他动态」用短讯补充，影响判断的取数偏差放在末尾。写作时先落要点，再逐篇写入深读，方便生成中断时补发已完成的段落。
+
+每篇技术深读配一张静态 SVG，沿正文实例解释关键分支。简单流程可用 `agent.py diagram` 生成，矩阵、时序或状态对照可手绘。选题、证据要求和图示格式见[日报 skill](../.agents/skills/daily-ai-infra/SKILL.md#step-3-跨来源选题先写今日要点)。
+
+邮件正文从技术深读开始，保留可选中文字和可点击的来源链接，并将今日要点并入其他动态。架构图由 macOS 自带的 `sips` 转成内嵌 PNG，转换失败时保留图注。邮件默认附原始 SVG，已有 PDF 时可用 `scripts/send_mail.py <report.md> --pdf <report.pdf>` 随信附上 PDF。
 
 ## 顶层架构
 
@@ -27,7 +34,8 @@ launchd  (每天 09:00)
                    ├─ agent.py dedup      │ 核心盘 → 归一化 JSON → 跨天去重
                    ├─ agent.py discover   │ 拓源：Trending / awesome 增量 / 新术语
                    ├─ web search          │ novelty 搜索（需要判断力，脚本做不了）
-                   ├─ agent.py stats      │ 阅读时间自检（>20 分钟就回去砍）
+                   ├─ agent.py diagram    │ 简单流程图（可选）
+                   ├─ agent.py stats      │ 阅读时间自检
                    └─ ../scripts/send_mail.py  → 📧
                                           │
        └─ 降级兜底（codex 崩了也不空手）  ─┘
@@ -188,10 +196,11 @@ python3 ai-infra-agent/agent.py dedup --commit              # 两阶段提交的
 python3 ai-infra-agent/agent.py dedup --purge-date 2026-08-07   # 运维：撤销某天的已读标记
 python3 ai-infra-agent/agent.py discover --from <抓取JSON>  # 拓源
 python3 ai-infra-agent/agent.py fallback --from <抓取JSON> --out <md>   # 降级报告
-python3 ai-infra-agent/agent.py stats <报告> --budget 20    # 阅读时间，超预算退出码 1
+python3 ai-infra-agent/agent.py diagram --from <图的JSON> --out <SVG>  # 架构图
+python3 ai-infra-agent/agent.py stats <报告> --budget 12    # 日报阅读时间，超预算退出码 1
 ```
 
-各命令都支持 `--no-record`（只读不落状态）和 `--help`。
+`dedup` 和 `discover` 支持 `--no-record`，可用于只读验证。用 `--help` 查看各命令的参数。
 
 ## 三个关键机制
 
@@ -215,7 +224,7 @@ python3 ai-infra-agent/agent.py stats <报告> --budget 20    # 阅读时间，�
 | 级别 | 条件 | 动作 |
 |---|---|---|
 | L1 | 退出码 0 且报告可用 | 正常，codex 自己发信 |
-| L2 | 报告**已填过内容**（≥5 条） | 加「未完成」横幅补发半成品 |
+| L2 | 本轮异常退出时已有可读内容 | 加「未完成」横幅补发半成品 |
 | L3 | 无可用报告，但抓取 JSON 在 | `agent.py fallback` 发几百条带链接的原始条目 |
 | L4 | 什么都没有 | 才发失败告警 |
 
@@ -226,10 +235,9 @@ python3 ai-infra-agent/agent.py stats <报告> --budget 20    # 阅读时间，�
 - **`report_usable()`**：光有 Step 2.7 落的空骨架（全是「（生成中…）」）不值得发，
   那还不如走 L3 发原始条目。
 
-### 3. 阅读预算 ≤20 分钟，且可自检
+### 3. 日报阅读预算
 
-不设限时模型会写到 175 条 / 32 分钟，其中 GitHub PR 一节独占 64%。
-skill 里给了各节硬上限，写完必须跑 `agent.py stats --budget 20` 自检，超了回去砍。
+全文通常 6–10 分钟，最多 12 分钟。发信前用 `agent.py stats <报告> --budget 12` 核对阅读预算和每篇深读的附图。
 
 ## 自定义
 
@@ -247,8 +255,9 @@ scripts/install-schedule.sh ai-infra-agent --at 08:30
 
 - **加 GitHub 仓**：往 `config/repos.json` 的 `tracked` 加 `{"repo": "owner/name", "prs": true, "releases": true}`，
   同时在 `config/sources.md` 的核心盘摘要里记一笔（两个文件都要动）
+- **加 Hugging Face 模型发布源**可在 `config/repos.json` 的 `discovery.hf_authors` 登记官方账号。
 - **加 RSS/博客**：改 `pipeline/fetch.py` 的 `BLOG_FEEDS`
-- **加领域关键词**：改 `pipeline/fetch.py` 的 `ARXIV_KEYWORDS` / `HN_TERMS`
+- **加领域关键词**可调整 `pipeline/fetch.py` 的 arXiv 关键词过滤或 `HN_TERMS`。
 - **调拓源的相关性闸门**：改 `pipeline/discover.py` 的 `RISING_KW` / `NOISE_KW`
 
 ### 换收件人 / 多收件人
@@ -286,7 +295,7 @@ personal_agents/
 │   └── install-schedule.sh             #   通用 launchd 安装器
 ├── ai-infra-agent/                     # 本 agent，自包含
 │   ├── run.sh                          #   唯一入口（daily / --since range）
-│   ├── agent.py                        #   唯一 CLI（5 个子命令）
+│   ├── agent.py                        #   唯一 CLI
 │   ├── pipeline/
 │   │   ├── paths.py                    #     路径集中解析，不依赖 cwd
 │   │   ├── fetch.py                    #     核心盘抓取
@@ -296,7 +305,7 @@ personal_agents/
 │   │   └── stats.py                    #     阅读时间
 │   ├── config/{repos.json, sources.md}
 │   ├── state/{seen,pending,discover}.json
-│   ├── reports/YYYY-MM-DD.md
+│   ├── reports/                        #   每日 Markdown 与 SVG 图
 │   └── README.md                       # 本文件
 └── logs/daily-ai-infra-*.log
 ```
@@ -306,8 +315,8 @@ personal_agents/
 | | 核心盘 | 拓源 |
 |---|---|---|
 | 命令 | `agent.py fetch` | `agent.py discover` + Codex 的 web search |
-| 干什么 | 盯**已知**的 23 个仓 + arXiv + 博客 + HN/Reddit | 找**你还不知道**的项目/方向/术语 |
-| 产出 | PR / Release / 论文 / 博客 / 社区各节 | 报告的「🆕 新兴方向」节（≤4 条） |
+| 干什么 | 跟踪已知推理与 RL 仓、官方模型权重、论文、博客和社区 | 找**你还不知道**的项目/方向/术语 |
+| 产出 | 有影响的变化及其一手证据 | 已验证的新发现与候选来源 |
 | 记忆 | `state/seen.json`（机器哈希，防重复报） | `config/sources.md`（人类可读，防重复**发现**） |
 
 拓源三招脚本化（GitHub Trending、awesome 清单增量、新术语识别），第四招 novelty 搜索靠 Codex 判断。

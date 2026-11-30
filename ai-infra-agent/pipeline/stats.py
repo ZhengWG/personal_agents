@@ -17,11 +17,16 @@ import argparse
 import re
 import sys
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 CJK = re.compile(r"[㐀-鿿぀-ヿ]")
 WORD = re.compile(r"[A-Za-z][A-Za-z0-9_.+#-]*")
 CPM = 400  # 字/分钟
-SECTION = r"^(?:#{1,3}\s*)?[📋📌⚡🔧🚀🤗📄📰💬🆕⭐📈]"
+SECTION = re.compile(r"^(?:#{1,3}[ \t]*)?([📋📌⚡🔬📎📊🔧🚀🤗📄📰💬🆕⭐📈])[^\n]*", re.M)
+DEEP_READ = re.compile(r"^● [^\n]*(?:\n(?!● ).*)*", re.M)
+DIAGRAM_LINE = re.compile(
+    r"^ {2,}↳ !\[[^\]\n]+\]\(\./([0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{2}\.svg)\)[ \t]*$", re.M,
+)
 
 
 def readable_text(md: str) -> str:
@@ -43,10 +48,35 @@ def measure(md: str) -> dict:
         "cjk": cjk, "words": words, "effective": int(effective),
         "minutes": round(effective / CPM, 1),
         "bullets": len(re.findall(r"^●\s", md, re.M)),
-        "links": len(re.findall(r"\[[^\]]+\]\(https?://", md)),
+        "links": len(re.findall(r"(?<!!)\[[^\]]+\]\(https?://", md)),
         # 标题两种写法都要认：`## 📌 …` 和裸 `📌 …`（骨架模板用的是后者）
-        "sections": len(re.findall(SECTION, md, re.M)),
+        "sections": len(SECTION.findall(md)),
     }
+
+
+def check_deep_read_diagrams(md: str, report: Path) -> None:
+    sections = list(SECTION.finditer(md))
+    for heading, next_heading in zip(sections, [*sections[1:], None]):
+        if heading[1] != "🔬":
+            continue
+        end = next_heading.start() if next_heading else len(md)
+        body = md[heading.end():end].strip()
+        if not body or body == "（生成中…）":
+            continue
+        if not body.startswith("● "):
+            raise ValueError("技术深读须用 ● 起头，再引用对应的 SVG 架构图或原理图")
+        for entry in DEEP_READ.findall(body):
+            filenames = DIAGRAM_LINE.findall(entry)
+            if not filenames:
+                raise ValueError(f"技术深读缺少 SVG 架构图或原理图：{entry.splitlines()[0][:80]}")
+            for name in filenames:
+                path = report.with_name(name)
+                try:
+                    if (name.rsplit("-", 1)[0] != report.stem or path.is_symlink()
+                            or ET.parse(path).getroot().tag != "{http://www.w3.org/2000/svg}svg"):
+                        raise ValueError
+                except (OSError, ET.ParseError, ValueError):
+                    raise ValueError(f"技术深读的 SVG 不可用：{name}（须与日报同目录、同日期）") from None
 
 
 def main() -> None:
@@ -59,15 +89,20 @@ def main() -> None:
     p = Path(args.report)
     if not p.is_file():
         sys.exit(f"报告不存在: {p}")
-    m = measure(p.read_text(encoding="utf-8"))
+    md = p.read_text(encoding="utf-8")
+    try:
+        check_deep_read_diagrams(md, p)
+    except ValueError as error:
+        sys.exit(str(error))
+    m = measure(md)
 
     print(f"分类 {m['sections']} 节 ｜ 条目 {m['bullets']} 条 ｜ 链接 {m['links']} 个")
     print(f"正文 {m['cjk']} 汉字 + {m['words']} 英文词 → 折合 {m['effective']} 字")
     print(f"预计阅读时间：{m['minutes']} 分钟（按 {CPM} 字/分钟）")
 
     if args.budget is not None:
-        if m["minutes"] > args.budget:
-            over = m["minutes"] - args.budget
+        if m["effective"] > args.budget * CPM:
+            over = m["effective"] / CPM - args.budget
             print(f"\n⚠️ 超出预算 {over:.1f} 分钟 —— 需要砍掉约 "
                   f"{int(over * CPM)} 字（≈ {int(over * CPM / 60)} 个条目）", file=sys.stderr)
             sys.exit(1)

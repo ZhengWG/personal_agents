@@ -13,6 +13,10 @@ set -uo pipefail
 
 # 共享底座：PATH / 代理 / 证书 / proxy_ok / run_agent；同时设好 $REPO
 source "${0:A:h:h}/scripts/_env.sh"
+if (( ! ${@[(Ie)--since]} )); then
+  AGENT_CODEX_DEFAULT_MODEL=gpt-6.2-astra
+  AGENT_CODEX_DEFAULT_EFFORT=xhigh
+fi
 configure_agent "$@" || exit $?
 set -- "${AGENT_ARGS[@]}"
 cd "$REPO" || exit 1
@@ -38,7 +42,7 @@ if [ -n "$SINCE" ]; then
   WATCHDOG=2400
 else
   REPORT="$AGENT_DIR/reports/${TODAY}.md"
-  PROMPT="Follow .agents/skills/daily-ai-infra/SKILL.md to collect today's (${TODAY}) AI infrastructure inference updates. Save the daily brief to ${REPORT}, then email it with scripts/send_mail.py. Report the estimated reading time, item counts by category, and email delivery result."
+  PROMPT="Follow .agents/skills/daily-ai-infra/SKILL.md to produce today's (${TODAY}) daily brief. Save it to ${REPORT}, then email it with scripts/send_mail.py. Report the estimated reading time, item counts by category, and email delivery result."
   # 原 Claude 驱动在 2026-10-16 实测整轮 26 分 44 秒，1800 的余量只剩 4 分钟。
   # 被 kill 的代价是走降级：L2 补发半成品、或 L3 退回原始条目报告 —— 日报质量直接掉档，
   # 所以宁可把余量留足。抓取只占前 3 分钟（09:00:04 起、09:03 就落了 fetch json），
@@ -67,10 +71,13 @@ fresh() {
   [ "$mt" -ge "$RUN_START" ]
 }
 
-# 报告值不值得发：新鲜 **且** 真填过内容。Step 2.7 会先落一份全是
-# 「（生成中…）」的骨架，光有骨架还不如走 L3 发几百条带链接的原始条目。
+# 新日报先写要点，一条带证据的结果也可以补发。旧版沿用条目数判断。
 report_usable() {
   fresh "$REPORT" || return 1
+  if grep -qE '^(#{1,3}[[:space:]]+)?⚡[[:space:]]+今日要点' "$REPORT"; then
+    grep -qE '^(● |[0-9]+\) ).*\]\(https?://' "$REPORT" && $PY "$AGENT" stats "$REPORT" >/dev/null
+    return $?
+  fi
   # grep -c 计数为 0 时「输出 0 且退出码非零」，不能写 `|| echo 0`（会得到 "0\n0"）
   local filled
   filled=$(grep -cE '^● |^[0-9]+\) ' "$REPORT" 2>/dev/null) || filled=0

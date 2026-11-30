@@ -85,7 +85,7 @@
   连续失败三轮没人发现的（手工验证时 PATH 完整，launchd 下 ossutil 根本找不到）。
 - Node.js 本机是 **Homebrew** 装的（`/opt/homebrew/bin/node`），不是 nvm。`~/.nvm` 不存在。
 - `codex` 是原生 Mach-O 二进制（`~/.local/bin/codex`），**不依赖 node**。
-- 三个入口先用 `configure_agent` 解析 `--driver` / `--model` / `--effort`，再调用 `run_agent`。配置优先级和示例以 README 的共享运行环境为准。默认 `codex / gpt-6.1-sol / high`，支持切换 Claude；任务指令共用一份。
+- 三个入口先用 `configure_agent` 解析 `--driver` / `--model` / `--effort`，再调用 `run_agent`。各任务默认值、配置优先级和示例以 README 的共享运行环境为准。Codex 和 Claude 共用任务指令。
 - 别用 `timeout` 命令：那是 Homebrew coreutils 的，干净 PATH 里没有。用 `run_agent`。
 
 ### 本机依赖状态（2026-08-08 核实）

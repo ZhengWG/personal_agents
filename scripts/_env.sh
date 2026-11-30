@@ -81,7 +81,7 @@ proxy_ok() { nc -z -G3 127.0.0.1 "$PROXY_PORT" 2>/dev/null; }
 
 # CLI flags > environment > local runner.env > driver defaults.
 configure_agent() {
-  local key
+  local key default_model="" default_effort="high"
   local -A overrides
   for key in AGENT_DRIVER AGENT_MODEL AGENT_EFFORT; do
     if (( ${+parameters[$key]} )); then overrides[$key]="${(P)key}"; fi
@@ -109,11 +109,15 @@ configure_agent() {
   done
   AGENT_DRIVER="${AGENT_DRIVER:-codex}"
   case "$AGENT_DRIVER" in
-    codex) AGENT_MODEL="${AGENT_MODEL:-gpt-6.1-sol}" ;;
-    claude) AGENT_MODEL="${AGENT_MODEL:-}" ;;
+    codex)
+      default_model="${AGENT_CODEX_DEFAULT_MODEL:-gpt-6.1-sol}"
+      default_effort="${AGENT_CODEX_DEFAULT_EFFORT:-high}"
+      ;;
+    claude) ;;
     *) echo "Unsupported driver: $AGENT_DRIVER (expected codex or claude)" >&2; return 2 ;;
   esac
-  AGENT_EFFORT="${AGENT_EFFORT:-high}"
+  AGENT_MODEL="${AGENT_MODEL:-$default_model}"
+  AGENT_EFFORT="${AGENT_EFFORT:-$default_effort}"
   case "$AGENT_EFFORT" in
     low|medium|high|xhigh|max) ;;
     *) echo "Unsupported effort: $AGENT_EFFORT" >&2; return 2 ;;

@@ -155,6 +155,36 @@
       "repo": "deepseek-ai/DeepInfer",
       "prs": true,
       "releases": true
+    },
+    {
+      "repo": "verl-project/verl",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "THUDM/slime",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "radixark/miles",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "areal-project/AReaL",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "OpenRLHF/OpenRLHF",
+      "prs": true,
+      "releases": true
+    },
+    {
+      "repo": "huggingface/trl",
+      "prs": true,
+      "releases": true
     }
   ],
   "candidates": {
@@ -187,6 +217,21 @@
     "org_min_stars": 100,
     "orgs": [
       "deepseek-ai"
+    ],
+    "hf_authors": [
+      "deepseek-ai",
+      "Qwen",
+      "moonshotai",
+      "zai-org",
+      "MiniMaxAI",
+      "mistralai",
+      "google",
+      "meta-llama",
+      "openai",
+      "nvidia",
+      "allenai",
+      "thinkingmachines",
+      "tencent"
     ],
     "awesome_lists": [
       "xlite-dev/Awesome-LLM-Inference"
