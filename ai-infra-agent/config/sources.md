@@ -39,6 +39,96 @@ LMSYS/SGLang blog（无 RSS，解析其 Next.js 内嵌 JSON —— 见 `pipeline
 
 ## 候选观察（拓源发现的暂存区，待提升或淘汰）
 
+- NInfer-all（`iamwavecut/ninfer-all`）— 2026-11-29 — novelty 搜索补源：NInfer 多分支整合引擎，11-28 扩展 64 请求与 KV 紧张时 parking，11-29 合入面向 WDDM 的弹性专家缓存搬移顺序修复（仅 Linux 已测、Windows 未验证）；观察多请求延迟、公平性及不同 GPU 的质量对照，非今日首发。来源：https://github.com/iamwavecut/ninfer-all
+- bnk（`christ-pher/bnk`）— 2026-11-29 — novelty 搜索补源：V100 / CUDA 12.8 的分层 MoE 引擎，11-28 v0.6.5 修复 DeepSeek 超 2048 token prefill 索引并把 Inkling 两会话合批；观察旧卡真实服务收益和长上下文正确性，数字为作者自测。来源：https://github.com/christ-pher/bnk/commit/6d770c3ee078028fe5a4f71dec93093ad95934c0
+
+- GGUF Radar（`Root0ne/gguf-radar`）— 2026-11-28 — 11-27 Malspark 一手研究与今日 HN：静态检查 chat template、尾随载荷及规范重建，权重保持不变；观察误报、扫描覆盖及推理制品 CI 集成，下载数不等于受害人数。来源：https://github.com/Root0ne/gguf-radar
+
+- openset-llm（`opensetlabs/openset-llm`）— 2026-11-28 — 11-25 首发、11-27 v0.3.x 扩展 AVX2 三元权重 kernel 与预编译交付；PrismML 分支上联合 MTP、attention 与磁盘前缀恢复，观察真实桌面 CPU 和长上下文质量。来源：https://github.com/opensetlabs/openset-llm/releases/tag/v0.3.4
+
+- ShowNow（`showlab/ShowNow`，arXiv:2611.34693）— 2026-11-27 — 11-25 论文、今日 HF 补源：共享历史树预备多动作未来并单 latent 提交，已见推理/评测代码；观察输入到显示延迟与画质、长程一致性的交换。来源：https://github.com/showlab/ShowNow
+
+- FLYX（`enwove/flyx`）— 2026-11-27 — novelty 搜索补源：11-26 v0.2.1 的 C++/CUDA 单文件本地引擎，自动 GPU/RAM KV 放置及 DFlash2/DSpark；观察长上下文质量与独立复测，不将短代码样本峰值当通用吞吐。来源：https://github.com/enwove/flyx/releases/tag/v0.2.1
+- RustingStrata（`RustingStudio/RustingStrata`）— 2026-11-27 — novelty 搜索补源：11-26 v1.4.0 批量服务，今日 v1.4.1 GPU vision、CPU/PCIe 专家协同及多请求 logits 修复；观察混合量化正确性、不同负载和许可边界。来源：https://github.com/RustingStudio/RustingStrata/releases/tag/v1.4.1
+
+- DFly2（`arXiv:2611.34776`）— 2026-11-26 — 草稿层复用 target 的 KV 与稀疏 index 选择，不另建草稿 cache；观察 vLLM #70137 接入、真实接受率与长上下文并发。来源：https://arxiv.org/abs/2611.34776
+
+- PipeAxes（`arXiv:2611.34615`）— 2026-11-26 — prefill 按层切片、激活按独立行组传输，并以延迟余量联合调度；观察异构 PCIe/TCP 服务复测与 INT4 质量边界。来源：https://arxiv.org/abs/2611.34615
+
+- Any-Rate（`arXiv:2611.34402`）— 2026-11-26 — 单 checkpoint 的 2–8 bit 嵌套量化，在 2–4 bit 提供半 bit 档；观察真实端侧 kernel 与精度对照，能耗收益目前为模型估算。来源：https://arxiv.org/abs/2611.34402
+
+- Libtt（`pcmoritz/libtt`）— 2026-11-26 — 11-25 论文补源：将 PJRT/XLA 与 Tenstorrent 编译及多芯片 runtime 打包为共享库，提供 SGLang-JAX / TorchTPU 路径；测试仍有未通过项。来源：https://github.com/pcmoritz/libtt
+
+- FlyingStart（`arXiv:2611.34492`）— 2026-11-26 — 冻结 recurrent-depth 模型上以闭式线性映射预测下一 token 的固定点初值；观察 Huginn 外模型与实际批量服务收益。来源：https://arxiv.org/abs/2611.34492
+
+- Inkling 2 Mini inference hillclimb（`NielsRogge/inkling-2-mini-hillclimb`）— 2026-11-26 — 11-25 HF 实验：RTX PRO 6000 上通过双侧控制复测筛选 vLLM + DSpark 配置，记录长上下文、并发与 greedy 等价；观察协议跨模型复用。来源：https://huggingface.co/blog/inkling-2-mini-inference-hillclimb
+
+- inkling-4090-engine（`lkyprogramer/inkling-4090-engine`）— 2026-11-26 — novelty 搜索补源：Astral 的非官方 RTX 4090 / SM89 分支，为 Inkling 2 Mini 修复 legacy 与 non-blocking stream 上传次序并给出同 GGUF 对照；作者自测，超过 8K 上下文仍待验证。来源：https://github.com/lkyprogramer/inkling-4090-engine
+
+- MixFold（arXiv:2611.26976）— 2026-11-25 — novelty 搜索补源：11-20 首稿、11-24 v3；以原生整数执行 2/3-bit 权重并按 NPU tile 对齐输出通道混合精度，观察 Hexagon 之外与真实服务负载复测。来源：https://arxiv.org/abs/2611.26976
+
+- vLLM-GR（vLLM 官方博客）— 2026-11-24 — 生成式推荐以单请求内的设备端 beam search、catalog 约束和共享历史 KV 产生候选 SID；基于 vLLM 0.30.0，观察在线 batching、跨请求缓存和模型覆盖，当前多项能力仍在路线图。来源：https://vllm.ai/blog/2026-11-24-vllm-gr-announcement
+- CPA（arXiv:2611.31112）— 2026-11-24 — 11-23 提交：固定短名单预计算候选交互，再以廉价前缀纠正选择并行草稿；Ascend 上 Qwen3-4B/8B 实验，观察草稿训练、可复现端到端收益和其他后端。来源：https://arxiv.org/abs/2611.31112
+- Near-Far Attention（arXiv:2611.30554）— 2026-11-24 — 11-23 提交：prefill 跳区估计、共享子空间特征和远近区两级选择，降低稀疏检索成本；观察长上下文质量与引擎接入。来源：https://arxiv.org/abs/2611.30554
+- ANOR（arXiv:2611.30417）— 2026-11-24 — 11-23 提交：GPU 处理热 KV，CXL-PNM 处理 miss，ESB 复用读取并限制回填；硬件系统研究，观察模拟配置、实际设备证据和 serving 集成。来源：https://arxiv.org/abs/2611.30417
+- KernelShift（arXiv:2611.29590）— 2026-11-24 — 11-22 提交、今日 HF 补源：99 个真实 CPU kernel 与 Neon/SVE/SVE2/SME2 环境，研究 agent 适应新指令集；观察新硬件与真实推理 prefill 回归。来源：https://arxiv.org/abs/2611.29590
+
+- JustFit（`YuhuaBillChen/justfit-llm`）— 2026-11-24 — novelty 搜索补源：11-23 的 2.7.0 提交在 Apple silicon 引擎引入 LeapQuant 式 GDN 状态压缩、TQ4 KV 分层与 16GB M6 预设；源自 Splash，观察真实内存压力、质量及多请求吞吐，不把既有项目当今日首发。来源：https://github.com/YuhuaBillChen/justfit-llm/commit/85afb312b5
+
+- Gall（`ltrgoddard/gall`）— 2026-11-23 — 11-22 Show HN：Rust/Metal 单模型引擎，Inkling 2 Mini 在 24 GB Apple silicon 运行，答后卸载权重并保存对话状态；18 GB 为活动预算而非 resident RAM 实测，观察冷启动和状态兼容。来源：https://github.com/ltrgoddard/gall
+- MemOnce（arXiv:2611.27973）— 2026-11-23 — 11-20 提交、今日 HF 补源：最终层紧凑记忆解码回各层 KV，跨层复用一次稀疏索引；涉及模型适配训练，非现有 KV connector 的无损即插即用替换。来源：https://arxiv.org/abs/2611.27973
+
+- Ignis（`Ray-D-Song/ignis`）— 2026-11-23 — 今日作者公开自荐：JS/WGSL 浏览器运行时，OPFS 外置 embedding 与自定义打包格式减少模型适配的 TVM 编译依赖；观察多浏览器正确性和同量化复测。来源：https://github.com/ruanyf/weekly/issues/13652
+- Oceanus / Adaptive KV Cache Streaming V3（`RaymondHuang210129/llama.cpp-adaptive-kv-streaming`）— 2026-11-23 — V3 于 11-21 扩展多 slot：独立 host KV 共享 resident/ring 工作集与预算，支持投机状态；不是每个并发请求各自拥有 262K GPU 常驻缓存。来源：https://github.com/RaymondHuang210129/llama.cpp-adaptive-kv-streaming
+- a100-inference-hillclimb（`johnsonshi/a100-inference-hillclimb`）— 2026-11-23 — 11-22 社区披露：K8s 独立 pod 试验、噪声校准与质量门槛结合 vLLM/SGLang 调参，公开 432 次试验账本；单模型单 A100 的结果不能泛化为引擎排名。来源：https://github.com/johnsonshi/a100-inference-hillclimb
+
+- TML-d24-varloop-research（`thinkingmachines/TML-d24-varloop-research`）— 2026-11-22 — 11-20 发布：同一组权重可选循环次数，vLLM/tokenspeed 暴露 per-pass 与 shared KV 选择；观察质量/缓存/算量的联合权衡，作者明确限研究用途。来源：https://huggingface.co/thinkingmachines/TML-d24-varloop-research
+
+- Superlinked Inference Engine / SIE（`superlinked/sie`）— 2026-11-22 — novelty 搜索补源：既有多任务模型服务以按需加载和 LRU 驱逐共享 GPU，11-19 社区介绍；观察混合 OCR/embedding/generation 的冷启动与驱逐抖动，不作今日新引擎。来源：https://github.com/superlinked/sie
+- FreeVideo（`FlashML-org/FreeVideo`）— 2026-11-22 — novelty 搜索补源：10-02 已开源、11-10 v0.5.0，MiniMax H3 / VDN-H3 的硬件自适应权重流式、异步预取和分块执行；观察低显存画质与时间对照，不把近期星数增长当首发。来源：https://github.com/FlashML-org/FreeVideo
+
+- TideCache（arXiv:2611.26619）— 2026-11-20 — 混合架构缓存统一页池与逐层前缀 streaming；GB300/GH200 上 SGLang 实验，观察普通 PCIe 平台和主线接入。来源：https://arxiv.org/abs/2611.26619
+- FrontierReplay（arXiv:2611.26020）— 2026-11-20 — 不中断 prefill，记录短输入窗口并 state-only replay 构建结构边界精确 checkpoint；观察额外日志开销与引擎接入。来源：https://arxiv.org/abs/2611.26020
+- Aggron（arXiv:2611.26435）— 2026-11-20 — 利用队头阻塞空隙执行逐轮局部摘要，预测可完成才准入；观察高负载之外及语义压缩的质量边界。来源：https://arxiv.org/abs/2611.26435
+- NariQ（arXiv:2611.26157）— 2026-11-20 — agent 自生成轨迹校准 trellis 量化，2.5/3.0 bpw 长任务评测；已给权重与 llama.cpp fork，关注独立复测。来源：https://arxiv.org/abs/2611.26157
+- AscMLA（arXiv:2611.26106）— 2026-11-20 — K/V 非对称 scale 配合单份 FP4 latent 载荷，压缩 MLA KV；kernel 几何均值加速非全服务吞吐。来源：https://arxiv.org/abs/2611.26106
+- LightningMoBA（arXiv:2611.26268）— 2026-11-20 — 动态阈值选块与按 KV 列归属复用，Hopper 流水；观察通用模型接入及质量对照。来源：https://arxiv.org/abs/2611.26268
+- NarrowSpec（arXiv:2611.23835）— 2026-11-20 — DFlash/EAGLE-3 草稿残差宽度减半或至四分之一，折叠输出适配；B200/GB10 实验，观察其他 target 与 sampling。来源：https://arxiv.org/abs/2611.23835
+
+- ANEMLL Forge hybrid V8.2（`Anemll/anemll-forge`）— 2026-11-20 — 11-18 博客、11-19 更新：M6 上 ANE 执行 FFN、GPU 执行 mixer，以 64-token 块流水和共享编译权重减少准备开销；研究版需关闭 SIP，关注可复现打包及同量化对照。来源：https://huggingface.co/blog/anemll/hybrid-ane-gpu-m6
+- Kiln（`erdemozkan/kiln`）— 2026-11-20 — novelty 搜索补源：11-08 首版、11-12 v0.2.0，浏览器 WebGPU 直接加载原始权重/GGUF，加载时量化并将转换结果缓存在 OPFS；观察架构覆盖与跨浏览器质量/冷启动复测，不作今日首发。来源：https://github.com/erdemozkan/kiln
+
+- Tideway（`Afterglow231/Tideway`，arXiv:2611.14848）— 2026-11-19 — 11-10 论文、今日 HF 高票补源：联合管理 RAM/VRAM，按 prefill/decode 切换布局并配合 CUDA Graph 专家 paging，观察消费级端到端复测。来源：https://arxiv.org/abs/2611.14848
+- LoopCache（arXiv:2611.24301）— 2026-11-19 — 11-18 论文：动态更新 looped 模型草稿，轮转 loop KV，减少多循环批量验证的读取放大；观察引擎实现和长上下文对照。来源：https://arxiv.org/abs/2611.24301
+- Cap-and-Track（arXiv:2611.24891）— 2026-11-19 — 11-18 论文：拒绝信号驱动异步调度、持久队列置于执行之外，Meta 生产 A/B 减卡同时牺牲低优任务等待；观察交互式负载边界。来源：https://arxiv.org/abs/2611.24891
+- QDA（arXiv:2611.23388）— 2026-11-19 — 11-17 论文、今日 HF 补源：保留推理轨迹 KL 快筛与长生成验证的量化配方搜索，64 GPU-hours/搜索，现有 serving kernel 可跑；论文承诺释放代码，尚不视作已开源。来源：https://arxiv.org/abs/2611.23388
+- Late Entry / Wake verification（arXiv:2611.24576）— 2026-11-19 — 11-18 论文：looped 模型跳过浅循环，用已提交 token 的深缓存补全验证；需轻量微调，区分 tau=0 的 greedy-exact 与有损配置。来源：https://arxiv.org/abs/2611.24576
+- PQRS（arXiv:2611.24479）— 2026-11-19 — 11-18 论文：视频 DiT 每 query 独立选 key cluster，再按相同选择分桶执行；观察 Wan/HunyuanVideo 之外画质与服务栈集成。来源：https://arxiv.org/abs/2611.24479
+
+- TokenWing（`runmyai/tokenwing`）— 2026-11-19 — novelty 搜索补源：11-18 v0.1.0 发布的 llama.cpp 派生 MoE 引擎，以未来两层 router 预测、优先级 I/O 与 RAM/VRAM 专家缓存隐藏 NVMe 读取；关注长 prompt 后缓存切换与独立复测。来源：https://github.com/runmyai/tokenwing
+- ElastiCache distributed KV caching（AWS Database Blog）— 2026-11-19 — 11-18 GA：经 LMCache 将 Valkey 大对象与 EFA/RDMA 接成跨主机 L2 KV 层；观察厂商工作负载外的命中收益、同 AZ 约束和成本。来源：https://aws.amazon.com/blogs/database/announcing-distributed-kv-caching-for-self-hosted-llms-with-amazon-elasticache/
+
+- Spool（arXiv:2611.23228）— 2026-11-18 — 11-17 论文：混合 VLM 缓存逐帧仿射状态变换，用可结合复合维护滑窗；层内精确移除不等于全网络遗忘，关注引擎接入。来源：https://arxiv.org/abs/2611.23228
+- LaFlash（arXiv:2611.22746）— 2026-11-18 — 11-17 论文：QLC-HBF 按活跃/休眠状态分配容量，以会话分组与快页分配维持读并行；硬件架构研究，非现成 SSD 软件收益。来源：https://arxiv.org/abs/2611.22746
+- AscendGYM（`SLAI-AITP/AscendGYM`）— 2026-11-18 — 11-13 论文今日 HF 高票补源：48 个真实形状 kernel 及优化收益/token 成本指标，观察 NPU kernel agent 可复现实验。来源：https://github.com/SLAI-AITP/AscendGYM
+
+- Mjolnir（`GoBrrr-ai/mjolnir`）— 2026-11-18 — novelty 搜索补源：11-16 社区集中披露的 Jetson Thor 专用 vLLM decode 后端与 FP6 e2m3 KV；仓库已有 11-03 测量，非今日首发，关注上游接入与并发下复测。来源：https://github.com/GoBrrr-ai/mjolnir
+- Garlic LLM（`leonardo-alegria/garlic-llm`）— 2026-11-18 — novelty 搜索补源：PS4 GPU 原生量化与 MTP 推理，近期社区扩散；平台专用原型，观察低内存布局与测量方法，不推广性能数字。来源：https://github.com/leonardo-alegria/garlic-llm
+
+- MiSTiQ（arXiv:2611.21216）— 2026-11-17 — 11-16 论文：trellis KV 编码直接重建 MX 低精度元素，约 1.25 有效 bit 的质量实验；观察 attention kernel 和端到端吞吐，非已上线引擎。来源：https://arxiv.org/abs/2611.21216
+- SURMA（arXiv:2611.21274）— 2026-11-17 — 11-16 论文：片上细粒度 scale-up RMA 引擎，双 FPGA RTL 原型与 8-GPU 服务器评估；关注减轻通信占 SM 的路径，非现卡软件升级。来源：https://arxiv.org/abs/2611.21274
+- GNoF（arXiv:2611.21288）— 2026-11-17 — 11-16 论文：GPU-native NVMe-oF/RDMA 完成路径，以门铃合并、批量 CQ 和 GPU 页缓存降低远端闪存 I/O 占用；无 target 改动，尚非完整 LLM serving 结果。来源：https://arxiv.org/abs/2611.21288
+- LoopFill（arXiv:2611.19649）— 2026-11-17 — 11-14 提交、11-17 HF 日榜：looped LM 的多 token suffix 与浅循环草稿合树、全深度验证；观察 Ouro/Huginn 之外适用性及引擎接入。来源：https://arxiv.org/abs/2611.19649
+
+- RightNow（https://www.ycombinator.com/companies/rightnow）— 2026-11-17 — 本轮 novelty 搜索补源：GPU kernel 团队将逐模型优化栈用于托管开放模型 API；暂无公开 kernel 与独立性能对照，观察技术材料，不提升 tracked。
+
+- cudamemcpy-tuner（`Maknee/cudamemcpy-tuner`）— 2026-11-16 — 11-15 发布，不改应用即可调 pageable CPU/GPU copy 的线程与 staging buffer，MoE offload 有作者自测；关注真实引擎收益与跨驱动复测。来源：https://maknee.github.io/blog/2026/CudaMemcpy/
+- inside-llm（`manuelgscom/inside-llm`）— 2026-11-16 — 双 GGUF 同 token 上下文逐位置比较 logits/KL/采样链，服务量化质量排查；目前限同 tokenizer、单独显卡双模型常驻。来源：https://www.reddit.com/r/LocalLLaMA/comments/1xx7qbf/i_have_created_a_tool_to_observe_what_happens/
+
+- HRX / Loom（`ROCm/hrx-system`）— 2026-11-16 — 10-29 已发布 0.1，本轮补源：编译器、微秒级 JIT 与 serving SDK，覆盖 CPU/GPU/NPU；关注模型程序脱离引擎修改的路径，不当作今日首发。
+- inferzero（`rizagp/inferzero`）— 2026-11-16 — Intel Level Zero 原生 GGUF 引擎，11-10 从 arcinferzero 改名；DP4a 与 SSD expert streaming 值得观察，性能为作者特定笔记本自测。
+- QVB8（`addiesam/qvb8`）— 2026-11-16 — v1.2 实验性 CUDA 引擎，把有界权重/KV 压缩与跨架构缓存恢复结合；逐元素界不等于全模型输出保证，先观察复测。
+
 > 格式：`- <源> — <发现日期> — <一句为什么值得跟>`
 
 <!-- 以下为从 personal_skills/ai-infra-daily-brief 迁移的既有发现，2026-08-07 导入 -->
@@ -71,16 +161,12 @@ LMSYS/SGLang blog（无 RSS，解析其 Next.js 内嵌 JSON —— 见 `pipeline
 - Galahad（`corbenicai/galahad`，arXiv:2609.39358）— 2026-10-01 — 跨请求**字节精确**的 KV 持久化（Taliesin：按文本块存盘/恢复 KV，262k logits 全一致）+ 文档按需切片（Blaise）；称真实数据集 98.7% prompt token 是「读过的」，兼容 vLLM/SGLang/llama.cpp；看能否成为 LMCache 之外的又一 KV 持久层
 - KVTether（arXiv:2609.39819）— 2026-10-01 — 追踪 agent harness 的语义原语（上下文改写/工具/子 agent）推断 KV 生命周期，及时回收死 KV、保住闲置待复用 KV，比 LMCache/MORI 延迟降 26.3%/17.4%；归入 agentic workflow-aware serving 子领域
 
-- Spotlight（Percepta）— 2026-10-03 — 新架构：替换 attention 为「每 token 只读写恒定个数记忆单元」的无限外部记忆，知识/技能增长不改权重、算力不随记忆规模涨；若落地，serving 侧会多出一类「大容量可写记忆」的存储与检索负载，先观察是否开源/有论文
 
-- MetaInfer（`HuangPuStar/MetaInfer`，Baseten 博客 2026-10-02）— 2026-10-07 — 用 coding agent（Claude/Codex/Pi）+ skills 为「指定模型×硬件×并行×量化」从零生成专用推理引擎；Baseten 的 VibeQwen 在 B200 上 Qwen3.6-35B 单流 decode 1792 vs vLLM 943 tok/s、TTFT 12 vs 28ms；「agent 生成单模型引擎」路线（与 Strata/ds4 手写单模型引擎对照），看是否有第三方复现
 - Lachesis / HBF（arXiv:2610.08378）— 2026-10-07 — 按 KV 生命周期在 HBM 与 High-Bandwidth Flash 间放置 agent KV：短命 KV 留 HBM 吸收写入、长命 KV 下沉 HBF 以保护写寿命；HBF 作为 HBM 之下的新显存层级首次进入 serving 论文，观察 HBF 硬件进度与后续工作
 
 - LiquidAI d1（`LiquidAI/d1-3B`、`LiquidAI/d1-omni-600M`，liquid.ai/blog/d1-open）— 2026-10-08 — 首个面向边缘的开源多模态**决策模型**：单次前向输出 yes/no、标签或 rubric 分数，0 输出 token，4090 上 8ms、Jetson Thor 16ms；llama.cpp 当天合入（b11483/b11488），Dynamo 同期在铺 decisions/systemone 端点，System One 决策模型从闭源走向开权重 + 端侧，归入该子方向持续跟
 - ROCm 10.1 hipFILE / AMD Infinity Storage（rocm.blogs.amd.com）— 2026-10-08 — hipFILE 读写直接挂在 HIP stream 上、跳过 host 内存中转，加 NUMA 感知分配；AMD 对标 GPUDirect Storage，KV offload / 权重冷启动在 MI 系列上的存储直通底座，看 vLLM/SGLang 的 KV offload 是否接入
 
-- SparseEngine（arXiv:2609.39068，HF Daily）— 2026-10-09 — 从零写的「稀疏优先」推理引擎：用统一生命周期契约让 15 种稀疏注意力/KV 驱逐方法各自控制 KV 表示，同时共用调度/前缀缓存；Chain Cache 让驱逐类方法跨请求续用历史、Prefix-Cache Pruning 剪中间历史仍保持前缀匹配；稀疏注意力从「单方法 patch」走向「引擎一等公民」，看是否开源/被 vLLM/SGLang 吸收
-- TokenRouter（arXiv:2610.12242）— 2026-10-09 — token 级多模型路由的 serving 系统，解决多模型逐 token 交替时的 step 失步与 batch 准入延迟；路由粒度从 query/session 下沉到 token，观察是否形成新的 serving 形态
 - Dynamo KvHint / Session-Prefix Indexer（PyTorch blog 2026-10-08；vLLM issue #51428、SGLang issue #27574）— 2026-10-09 — router 按 session 计算 KV 策略、以 Share/Prefetch/Demote/Pin/Retain 软提示下发给引擎执行（「programmatic KV cache」），SGLang HiCache 上 Share 已有实现；router↔engine 的 KV 策略接口，看两家引擎是否合入
 
 - GPU 内 Locality Domains（CUDA 13.4 / Rubin sm_107；NVSHMEM 文档、PyTorch #198279、TRT-LLM #19541）— 2026-10-10 — Rubin 单卡内部按 SM+HBM 分成非一致访存域（GPU 内 NUMA），CUDA 13.4 首次暴露编程接口（按域分配显存 + 同域 green context）；vLLM 据此把 MoE 权重按列切到各域实现 locality-aware MoE（MiniMax M3 小 token 1.2x），TRT-LLM/PyTorch/NVSHMEM 同期跟进——kernel 与并行切分要多考虑一层「片内拓扑」
@@ -192,7 +278,54 @@ LMSYS/SGLang blog（无 RSS，解析其 Next.js 内嵌 JSON —— 见 `pipeline
 - mlxcel（`lablup/mlxcel`，Lablup，AMD Advancing AI Seoul 2026-11-04 演讲）— 2026-11-05 — Rust 控制面 + C kernel、建在 MLX 上的统一内存引擎（MIT），请求路径无 Python；后端 Metal / CUDA / ROCm（v0.8 beta），面向 Strix Halo 这类 96 GiB 统一内存机器，Gemma 4 31B prefill 315 tok/s（llama.cpp Vulkan 260），decode 和 llama.cpp 持平，MoE 带宽利用率还低。和 Strata / talus 抢同一块 Strix Halo 市场，看 MoE decode 能否追上
 - GPUWorks（`flitai-io/gpuworks`，Show HN 2026-11-05）— 2026-11-05 — 40 MB 单二进制（Go + SQLite）的 GPU 集群管理 / MaaS，不要 K8s 直接编排 vLLM / SGLang，异构卡（NVIDIA / AMD / 昇腾 / 平头哥 PPU / 海光 DCU / Apple）混一个集群，自带 392 个模型 1235 份按卡型验证过的启动参数，支持 PD 分离。定位和 GPUStack 重叠，新在极简部署 + 国产卡覆盖，看是否持续发版
 
+- ROCm InferaSim（`AMD-AGI/Infera`）— 2026-11-07 — AMD 11-06 发布 serving 性能预测工具：少量实测 anchor 加解析迁移与离散事件仿真，覆盖并行、PD、投机与 KV offload；MI355X 上 9.1 GPU-hours 的 11 个 anchor 覆盖实测需 204 GPU-hours 的 226 配置，TPOT 中位误差 8.1%；跟进 InferenceX 外部复测。来源：https://rocm.blogs.amd.com/software-tools-optimization/inferasim/README.html
+- XLA Serving Engine / XSE（`openxla/xla-serving`）— 2026-11-07 — Google 11-05 开源 C++ / PJRT runtime，把 JAX 计算以 StableHLO + Orbax 封装成 XLA SavedModel，主攻短请求、embedding/推荐等单次前向；明确不替代长上下文自回归引擎。跟进 AOT 与 TorchTPU 接入。来源：https://opensource.googleblog.com/2026/11/supercharging-xla-inference-xla-serving-engine.html
+- ZML / llmd（https://zml.ai/posts/）— 2026-11-07 — 补齐既有多后端推理引擎的发布源，非新项目；11-06 版本加入 Llama/Gemma 4 异步调度 beta、Llama DP beta 和 NVIDIA CuTe / AMD Fly 的 GDN kernel，适合持续比较跨硬件 serving；暂不提升 tracked。
+
+- Saber（`GGZ14/saber-engine`，r/LocalLLaMA 1xpicjz）— 2026-11-07 — 新公开的 Rust / HIP RDNA4 专用引擎，面向 R9700 的 Qwen3.8-27B / Flash-Next；代码库当前仅 TP1/2（帖子说 TP4，与 README 不一致），DFlash2 + 预打包权重 + kernel code objects。README 双 R9700、210W/card 下约 229 tok/s；帖子峰值 316 tok/s 不能直接混比，待质量基准和第三方复现，不提升 tracked。来源：https://github.com/GGZ14/saber-engine
+
+- KVGuard（`compsec-snu/kvguard`，SNU CompSec 11-05 博客）— 2026-11-07 — KV cache sanitizer：用 shadow 元数据跟踪 block 请求归属与已写 entry，在 attention 读路径检查越权/未初始化读取；作者复现 SGLang 0.5.19 泄漏时捕获 4095 次未初始化读取。新的 serving 内存正确性工具线，跟进开销与多后端覆盖。来源：https://compsec.snu.ac.kr/blog/kvguard
+
+- ZYFA（`Zyphra/zyfa`）— 2026-11-08 — Zyphra 11-05 发布 MI355X FP8/BF16 causal prefill kernel；真实激活稳态测得相对 AITER 1.16–1.76x，仅等长 prefill，不支持 decode/paged KV。跟进变长与服务栈接入。来源：https://www.zyphra.com/our-work/zyfa
+- HELIX（arXiv:2611.06513）— 2026-11-08 — 11-04 论文，基于 vLLM 的算子级异构划分，用通信成本、内存与算子覆盖约束自动放置子图；拓源补录，非今日首发。跟进公开代码与真实异构硬件复测。来源：https://arxiv.org/abs/2611.06513
+
+- Caminus（`jdominick05/caminus`）— 2026-11-09 — 11-08 社区发布 0.2.0 的 RDNA3 自研 HIP / persistent-kernel MoE 引擎，单/双 RX 7900，作者短上下文实测快于 llama.cpp；仅一台机器验证、早期测试软件，跟进多机复现与质量门槛。来源：https://github.com/jdominick05/caminus
+- TrnRT（`RunanywhereAI/trnrt`）— 2026-11-09 — 11-04 技术文、11-08 首发 v0.1.0 的 Trainium2 GLM-5.3-Flash 专用引擎，NKI 层级 megakernel + 两级 prefix cache；AgentX 自测约 95% token 为缓存输入、未跑同 trace GPU 对照和任务精度，跟进公开构建与外部复现。来源：https://runanywhere.ai/blog/glm-5-3-flash-trainium2-nki-megakernels
+
+- Flide（`OmniJev/Flide`，arXiv:2610.42148）— 2026-11-09 — HN 首次发现，10-24 建仓，11-09 0.1.9/0.1.10 加决策模型家族与批量请求；exact state forking 共享上下文、每个问题独立读出，避免拼题改变分数。跟进对 batch-invariant 与逐题参考的一致性验证，性能为 H200 作者自测。来源：https://github.com/OmniJev/Flide
+
+- Multi-layer Indexer / MLI（`ArjunKrishnak/dsa-multi-layer-indexer`，arXiv:2611.03768）— 2026-11-10 — 11-02 论文，本轮搜索补源；让当前层消费前一个 indexer 的选择，以第二 CUDA stream 重叠 DSA 索引扫描与 attention，可叠加 IndexCache。SGLang 0.5.16 overlay，8×H200/TP8/单请求作者测试，精度非逐位等价；跟进主线与并发实测。来源：https://github.com/ArjunKrishnak/dsa-multi-layer-indexer
+- clap.cpp（`gorse-io/clap.cpp`）— 2026-11-10 — 11-09 Show HN 发现，10-29 首发、10-31 v0.1.1，非今日发布；C++/ggml 音频 embedding runtime，覆盖 CLAP/MuQ/CLaMP3/MERT、GGUF 与多语言绑定，补足本地音频检索推理源。当前仅个位数 stars，观察工程成熟度，不提升 tracked。来源：https://github.com/gorse-io/clap.cpp
+
+- llama-modchip（`synchopate/llama-modchip`）— 2026-11-10 — 11-04 v2.4.0、11-08 HN 出现，本轮搜索补源；llama.cpp 补丁加自定义 Fractal-64 tensor，作者称 284B DeepSeek-V4-Flash 可驻留约 58 GiB CPU RAM。需区分约 9–10 tok/s 的作者所谓 lossless decode 与 11.5–14.7 的 PVS/剪枝档；模型量化本身有损，质量仅低比特基线对照，不采信泛化“无损”。来源：https://github.com/synchopate/llama-modchip
+
+- MoEShift（`davide-troiani/moeshift`）— 2026-11-10 — 10-21 建仓的 Apple Silicon MoE SSD runtime，本轮 r/LocalLLaMA 新见 M4 Pro/M5 Pro 作者三次中位数对照；基于 llama.cpp-omni 的 LES 专家调度与有界缓存。24GB M5 Pro、76GB IQ3_XXS 文件约 8.5GB 峰值进程内存、短 decode 14.69 tok/s，非权重全装入 RAM；alpha、单请求，观察长上下文与第三方复现。来源：https://github.com/davide-troiani/moeshift
+
+- Kinetic（`Veloresearch/kinetic`）— 2026-11-12 — 11-10 新公开的 Rust GGUF 引擎，CPU/CUDA/Vulkan，默认精确投机解码与可持久化 recurrent 状态缓存；Zero Wait 在用户输入时提前 prefill，不能将按回车后的 0.13s 当整体 prefill 耗时。作者单机结果，观察第三方精度和吞吐复测，不提升 tracked。来源：https://github.com/Veloresearch/kinetic
+- Jacq（`ImpossibleComputing/jacq`）— 2026-11-12 — 本轮 novelty 搜索发现的模型/kernel DSL → CUDA runtime 与权重导出器；opt-in KIVI 集成固定 vLLM 0.8.5，11-03 单 RTX4090/14B 的七条 completion 对齐仅证明有限样本，未测并发与性能。观察生成 kernel 的服务验证，不提升 tracked。来源：https://github.com/ImpossibleComputing/jacq
+
+- NVIDIA Snapshot（`ai-dynamo/snapshot`）— 2026-11-12 — 11-10 技术博客公开 CPU+GPU 已初始化进程的 K8s checkpoint/restore，跨节点要求同 GPU 型号与驱动，单节点多卡；B200/VAST NFS 自测 3.6–42.7s，排除镜像与资源供给且 checkpoint 前释放 KV。观察兼容矩阵和大模型弹性实践。来源：https://github.com/ai-dynamo/snapshot
+- tritify（`pelloran-inc/tritify`，arXiv:2611.13730）— 2026-11-12 — 11-10 论文，runtime 全整数前向，用逐位一致跨 CPU/GPU/多机切分推理；作者明确不声称单设备加速，也没有对恶意服务器的完整保证。新的可复现分布式 runtime 线，观察性能与外部复测。来源：https://github.com/pelloran-inc/tritify
+
+- MACaQ（`huawei-csl/MACaQ`，arXiv:2611.10649）— 2026-11-12 — 11-07 论文、今日社区讨论发现；layer-local Hadamard + Hessian-aware FP4 code refinement，覆盖 GGUF 和 vLLM W4A4。完整 activation-transform 路径使用 bundled runtime，MACaQ-R 原格式 code refinement 可用标准 llama.cpp，二者不能混说；观察任务级质量与引擎主线集成。来源：https://github.com/huawei-csl/MACaQ
+
+- SGLang-Neuron（`sgl-project/sglang-neuron`）— 2026-11-13 — 11-12 v0.1.0 public preview：Trainium 的 out-of-tree serving 插件，异步执行、NKI whole-step megakernel、NIXL/EFA PD 与分层 KV；README 固定 SGLang commit，部分博客模型覆盖宽于当前 README，跟进发布兼容矩阵与外部复测。来源：https://github.com/sgl-project/sglang-neuron
+
+- LazyWeights（arXiv:2611.17108）— 2026-11-13 — 11-12 论文：对量化码做 Huffman 压缩，在 DRAM/L2 之间放专用解码单元以保持 GPU kernel 不变；解码器有 FPGA 逐位验证，Jetson 收益包含硬件设计假设，不是纯软件即装即用。来源：https://arxiv.org/abs/2611.17108
+- Optical Broadcast Memory / OBM（arXiv:2611.17097）— 2026-11-13 — 11-12 论文：集中内存经分层光纤持续广播权重、计算节点被动接收，改变多副本重复存权重的成本；8 万加速器规模为论文评估，待原型与可变负载验证。来源：https://arxiv.org/abs/2611.17097
+- MOSCA（FlashInfer #9400）— 2026-11-13 — NVIDIA kernel 优化项目首次以 experimental MegaMoE backend 进入 FlashInfer 提案：8×B200 的 DSV4-Pro FP8×FP4、显式 opt-in、记录 kernel 血缘及已验证配置；当前 Open，观察合入和新增算子，暂不提升 tracked。来源：https://github.com/flashinfer-ai/flashinfer/pull/9400
+
+- inferlab（`oren40/inferlab`）— 2026-11-14 — 11-12 建仓、11-13 社区发布的单 GPU Blackwell 跨引擎评测工具，把 TTFT/吞吐/显存与量化 PPL、任务回归同记；当前只有合成服务自检，硬件结果表仍为空，暂不提升 tracked。来源：https://github.com/oren40/inferlab
+
+- Tokspur（`san-digital/tokspur`）— 2026-11-15 — 11-10 社区公开、本轮 novelty 搜索补获；面向 M5 Max 40 核 GPU/128GB/macOS 27 的 Qwen3.8 Flash-Next Metal/MTP 专用引擎，Pack v3 重排权重并提供 OpenAI API；适用矩阵窄，3x 宣传未见独立复测，先观察不提升 tracked。来源：https://github.com/san-digital/tokspur
+
+- tiny-voca（`n4ze3m/tiny-voca`）— 2026-11-15 — 11-14 作者社区公开的 4.5M 英语双声线 TTS；source-filter 合成替代 neural vocoder，可在 ONNX/浏览器部署，作者称四 CPU 线程约 70x 实时，未做自然度听测，先观察。来源：https://github.com/n4ze3m/tiny-voca
+- LLVQ / Tetra（`pjmalandrino/llvq`）— 2026-11-15 — 8 月既有项目，本轮社区新结果为 Qwen3 4/8/14B 约 2.7 bpw 的 lattice CUDA decoder；质量以 sealed file 的 dense reconstruction 评估，速度较 IQ2_S 有代价，观察任务级质量与实际驻留显存，不作今日首发。来源：https://github.com/pjmalandrino/llvq
+
 ## 已提升 / 已淘汰（留痕）
+
+- Spotlight（Percepta）— 2026-10-03 — 新架构：替换 attention 为「每 token 只读写恒定个数记忆单元」的无限外部记忆，知识/技能增长不改权重、算力不随记忆规模涨；若落地，serving 侧会多出一类「大容量可写记忆」的存储与检索负载，先观察是否开源/有论文；dropped 2026-11-13 — 观察超过 30 天，日报公开源监测未捕获后续实质产物；保留术语基线，后续有新证据再收录。
+- MetaInfer（`HuangPuStar/MetaInfer`，Baseten 博客 2026-10-02）— 2026-10-07 — 用 coding agent（Claude/Codex/Pi）+ skills 为「指定模型×硬件×并行×量化」从零生成专用推理引擎；Baseten 的 VibeQwen 在 B200 上 Qwen3.6-35B 单流 decode 1792 vs vLLM 943 tok/s、TTFT 12 vs 28ms；「agent 生成单模型引擎」路线（与 Strata/ds4 手写单模型引擎对照），看是否有第三方复现；dropped 2026-11-13 — 观察超过 30 天，日报公开源监测未捕获后续实质产物；保留术语基线，后续有新证据再收录。
 
 > 提升：`- <源> — promoted <日期> — 已加入 repos.json tracked`
 > 淘汰：`- <源> — dropped <日期> — <为什么不跟了>`
@@ -234,6 +367,10 @@ LMSYS/SGLang blog（无 RSS，解析其 Next.js 内嵌 JSON —— 见 `pipeline
 - NaiveAI / Naive-N0.5-Flash（`huggingface.co/NaiveAI`）— dropped 2026-10-30 — 2026-09-28 挂入满 30 天，只在挂入当天的日报出现过一次，之后再没出料（全栈无 full attention 的 309B MoE，官方 megakernel 栈未见后续）
 - Magnitude（`magnitudedev/magnitude`）— dropped 2026-11-03 — 2026-10-01 挂入满 30 天，只在挂入当天的日报出现过一次，之后再没出料（端侧现场编译调优 kernel 的 agent 引擎）
 - ThunderEP（arXiv:2609.40093）— dropped 2026-11-03 — 2026-10-01 挂入满 30 天，只在挂入当天的日报出现过一次，之后无开源 / 引擎接入后续（PCIe 消费卡 EP 通信库）
+
+- SparseEngine — dropped 2026-11-10 — 2026-10-09 挂入超过 30 天；核查 10-10 至 11-09 全部日报，项目名与论文 ID 均无后续条目，暂移出候选；术语基线保留。
+
+- TokenRouter — dropped 2026-11-10 — 2026-10-09 挂入超过 30 天；核查 10-10 至 11-09 全部日报，项目名与论文 ID 均无后续条目，暂移出候选；术语基线保留。
 
 ## 已知术语（判断"什么算新"的基线）
 
@@ -521,3 +658,156 @@ ACLNN（昇腾 CANN 的算子 API 前缀 aclnn，已知生态不跟）, HALOps, 
 LeanSparse, coarse-to-fine indexing, indexer key offload, ExactLoop, looped LM serving, Ouro, Huginn-0125, rounding fences, LoopVQ, loop-axis KV redundancy, workload-static OCS, optical circuit switching, OCS, GXNET, SpecPilot, ForgeKernel（kernel agent 跨轮积累知识，归入 Kernel Autoresearch 线）, ToolSched（本机多 agent 的 Shell MCP 调度，应用层，不跟）, LoCo（推理压缩训练法，不跟）, SSSM, semantic state space models（「不需要长上下文」论文的概念，不跟）, DeepMem（字节级多尺度 LM 架构，不跟）, MFU（已知指标）, MBU, RAII（C++/Rust 惯用法，不跟）, AdamW（训练，不跟）, Muon MoE balance（训练，不跟）, just_in_time decode allocation, spec_kv_layout, DWDP Level Zero VMM backend, kv-canary XPU fallback, dynamo retained GPU KV reuse（D04–D31 栈）, donor hints, certified transfer source, FABRIC banks, CUDA IPC cache banks, boundary tree RAII holds, owner copy-in blocks, 3FS USRBIO L3（tokenspeed）, Eagle drafter prefill CUDA graph replay, PDL decode glue kernels, Cake MegaMoE W4A4 SM120, msa_ops ICP indexer, unified GEMM API（GemmConfig / GemmLayer）, hexagon LIGHTNING_INDEXER, hexagon TOP_K_MASK, llama.cpp NCCL multi-node TP, MTP hidden state save/restore, chatterbox TTS（模型，不跟）, Metis-1.6（模型，不跟）, Nemotron 3.5 Transcribe（模型，不跟）, gemma4 graph optimizations（llama.cpp #31356）, Basalt v0.2.1, NVFP4-DQ8, .basalt v2, Hydrogen-1.0（GLM-5.3 科研微调，不跟）, NemotronLabs RE-USE（语音增强模型，不跟）, Hy4（模型，不跟）, Revolut self-hosted（新闻，不跟）, Alchemy Inference（托管开源模型 API，商业服务，不跟）, StateBench（评测，不跟）, KVCache Meetup Korea, XCENA（CXL 内存创业公司，看是否出开源）, Route Anything（模型路由综述，不跟）, Maru（xcena-dev/maru）, remote_cxl backend, CXL shared KV pool, LMCache MP Mode, Furiosa-LLM, RNGD buckets
 <!-- 2026-11-05 新增（查证过的，含判定"不值得跟"的） -->
 Kinference, Kinference-AI, Buoyant（Linkerd 厂商）, token rate limiting, tenant cost tracking, inference policies, Together Compiler, TKCC, Polymorphic Inference, continual compilation, persistent engine hot-reload forward pass, mlxcel, lablup/mlxcel, Lablup, GPUWorks, flitai-io, flash-comm, self-synchronizing transfers, readiness-carrying data blocks, custom AR v2, D3D, Decoupled Diffusion Drafting, asynchronous speculative decoding, SpecCompact, slot-parallel semantic speculation, context compaction, SafeStart, active expert reduction safety cost, Systolic Linear Attention（TPU 上的 GDN/KDA 改写，区别于其他 SLA）, tile-grouped gated delta attention, SpecOPD, branch-parallel on-policy distillation, non-prefix KV reuse repair budget, combined sparse attention（sliding window + pinned prefix + top budget，hybrid 模型免训练）, Visual Token Routing, LooM, loop-invariant memory, Kimi K3.1 Pro（2.8T / 104B active，69 KDA + 24 DSA 层，1M 上下文）, Kimi-K3.1, token-sharded prefill, exact multicast top-k merge（SGLang DCP decode）, DCP8, NVFP4 latent + MXFP4 index keys, Aaronson-Gumbel watermarking, DSPARK watermark, RequestRetirer, QiuMike weight_cache（不跟）, MLOPart（DeepGEMM 启动握手组件）, SDAA（太初元碁加速卡软件栈，DeepInfer #274 WIP 平台骨架）, Rebellions RBLN NPU, RBLN SDK 0.12.0, mthreads（摩尔线程）RDMA/SR-IOV P/D overlay, FMA v0.8.0, coord-disaggregation DisaggregatedSet, GKE Pod Snapshots, Raptor（tokenspeed 指标面）, --prefill-decode-interval, CommManager（tokenspeed 通信抽象重构）, iris two-shot all-reduce, mora logprob order（不跟）, cuda_ipc_pool, mm_tensor_ipc, UMBP standalone mode, Mooncake Data manager v2, Store-RS parallel tensor read, UB batch submission all-or-nothing, x-dynamo-disable-caching（已知）, dynamo-kv-router crate split, CPU backpressure, cake_* kernels（FlashInfer Cake 程序族，已知系）, batch_invariant mm_fp4 / mm_mxfp8 / bmm_fp8, b12x MXFP8 linears SM12x, flash_attn_ext_rows, OCP FP8 E4M3 saturating ftype, ggml NCCL multi-node TP, DSV4_HC_PRE / DSV4_HC_POST（OpenCL）, drama-3 TTS, Chatterbox TTS, Nemotron 3.5 Transcribe, SSE（server-sent events，泛词不跟）, FPGA（泛词不跟）, TurnWise（流式视频 RL，不跟）, OFDM（无线通信，不跟）, PyRUA（机器人数据采集，不跟）, Ripple-65B-Preview（模型，不跟）, Axera 256-TOPS 盒子（硬件，不跟）, Hy4（腾讯，权重未出）, worktrunk（git worktree CLI，不跟）, auto-ontology（NVIDIA 语义图检索，应用层不跟）, spec-kit / gstack / hallmark / claude-seo / OpenMontage（agent 应用层，不跟）
+
+<!-- 2026-11-07 新增（查证过的，含判定不跟的） -->
+InferaSim, anchor-defining / transferable parameters（锚点定义与可迁移参数）, reduce-measure-restore（缩小实测后恢复多节点成本）, InferaSim mix planner（按延迟档位选配置）, XLA Serving Engine, XSE, XLA SavedModel, ZML llmd（既有引擎补源）, PrimusClaw（agent runtime，本轮不跟）, Redis Iris（agent context 产品，本轮不跟）
+
+AOT（提前编译，已知技术不作新方向）, SIGS（llm-d 工作组文档，非推理机制）, ClassLRU（llama.cpp #31233 专家缓存八档衰减热度）, LRFU（缓存近期性与频次结合，既有算法）, SHA（哈希校验，泛词不跟）, DeltaNet（既有线性注意力架构）, SNR（信噪比，本文无线通信噪声不跟）, Saber（GGZ14/saber-engine）, StrataFlux（低比特基础加选择性精度流）, SpecCTMC（扩散语言模型精确投机采样）, SiliconForge（PD / AFD 部署成本模型）, HST（Hybrid State Transfer，跨模型 FA/REC/Conv 状态迁移）, DictLLM（跨层共享字典压缩）, PSI（Precision-Preserving Subtensor Inference，子块流式卸载）, Reshard collective（DTensor 到 DTensor refit）, NCCL M2N Reshard, REINFORCE Zero（对齐 kernel 后无裁剪 IS 校正权重滞后）, XM-Sparse（X-Mem + HiSparse，GPU 内存银行模拟原型，非量产芯片实测）, torch-abi-audit（LibTorch 稳定 ABI 审计）
+KVGuard（KV cache safety checker）, KV shadow ownership / initialized-entry tracking（缓存块归属与已写位置检查）
+
+<!-- 2026-11-08 新增（经一手来源查证） -->
+ZYFA, Zyphra FlashAttention, lean P（以线性近似 FP8 编码替代指数计算概率）, two-wave ping-pong schedule（MI355X 汇编调度）, rounded row-sum normalization, HELIX（算子粒度异构划分，区别于固定 PD/AFD）, heterogeneous subgraph executors
+RDNA3（AMD 既有 GPU 架构，不作新方向）, MageVL（MageVL-Cowork 模型名缩写，既有模型不作新方向）, Clef decision heads（Dynamo 原生 head 执行器）, decode_session_tokens（SGLang 容量感知会话放置）, per-band page ledger（统一内存页面占用记录）, reload_forward（tokenspeed 开发态代码热重载）, stream_window_batch_size（Drama3 流式窗口批处理上限）
+
+<!-- 2026-11-09 新增（经一手来源查证） -->
+Caminus, TrnRT, NKI layer megakernels（Trainium2 层级融合）, Superfluid（basecompute/superfluid，10 月既有 serving daemon，补记不作今日新项目）, baseRT（独立许可本地运行时）
+Flide, exact state forking（决策推理状态分叉）, Confucius4-R2T2（稳定流式 ASR，模型研究，暂不跟源）, Longest Stable Prefix（LSP，ASR 稳定输出前缀）
+ForkAttention（Flide 的 GPU 分支依赖索引）, NVKE（dsx-ai-factory/nvke，GPU 裸金属 Kubernetes 管理面 preview，未见直接推理机制，本轮只记术语）, NICo（NVIDIA Infra Controller，NVKE 当前基础设施 provider）
+DeepEP Magic（PCIe EP 的 magic-value 完成协议）, DTPS（DiT-load-aware Type-Priority Scheduling，AR 队列按 DiT 负载重排）, PrefillAwaitingDestination（tokenspeed 的先算后等 D 分配状态）, group_peers_by_host（vLLM P2P 可选 host 故障域）, KvWriteDurabilityPolicy（Mooncake HA 写确认策略）, KvWriteResult（Mooncake 提交与未知结果区分）, SM107 QSA FP8 prefill（tokenspeed 额外 Q/P 舍入路径）, tencent/Qwen3.8-27B-DSpine-b16（11-07 草稿权重，11-09 社区浮出，非新算法）
+
+<!-- 2026-11-10 新增（经一手来源查证；21 组术语/概念记录，别名合并） -->
+Multi-layer Indexer, MLI（DSA 索引扫描与 attention 跨层重叠）, lagged indexer selection, clap.cpp, CLAP / CLaMP3 / MERT / MuQ（音频 embedding 模型族）, FlashOffloading（11-05 论文，Ascend910C 上 host-DRAM-centric KV offload，既有 vllm-ascend 源不重复挂）, Drex（既有决策模型族，10-14 发布，11-05 技术报告，不作今日新模型）, EnMaaS（Red Hat 内部 MaaS 试点，11-09 博客）, Praxis（既有 Rust AI gateway，9 月 CNCF 贡献，不作今日新引擎）
+llama-modchip, Fractal-64（自定义 GGUF tensor，不兼容未打补丁的 llama.cpp）, Stockfish-PVS（llama-modchip 草稿路径）, SwiGLU-H2（llama-modchip 专家压缩/剪枝组合）, Intent-Aware Caching, IAC（按意图学习续聊概率与等待时间的 KV 驱逐策略，11-06 论文，补记术语，未作今日首发）
+MoEShift, LES（Lookahead Expert Scheduling，继承 llama.cpp-omni 的 SSD 专家调度）, COO（coordinate 稀疏张量布局，Mooncake Reshard tiled-coordinate/value ranged read，既有格式不作新方向）, HOPE（Higher-Order Pruning of Experts，二阶专家交互剪枝）, Siris（系统仿真误差是否改变 serving 设计选择的评测）, sonic sampling backend（tokenspeed vendored sonic-sampler，top-128 候选采样）, K0 spec-window slot release（高 batch K=0 释放 hybrid speculative state 窗口，opt-in）, PageTableSpec（TRT-LLM KV 页布局描述，Open）
+
+<!-- 2026-11-12 新增（经一手来源查证；先记拓源搜索发现） -->
+Kinetic, RAD-1（本地精确投机解码）, Warm Start（Kinetic 持久化 recurrent 状态缓存）, Zero Wait（输入时提前 prefill）, Jacq, .jac（模型与 kernel 描述 DSL）, Hy4 Preview（Tencent/Inferact 11-11 公告：原生 vLLM 支持仍共同开发，不作已合入断言）
+HellaSwag（常识续写基准，既有评测不作新方向）, MMLU（多学科知识基准，既有评测不作新方向）, SVD（奇异值分解，SinkState 用于压缩 recurrent state）, AUC（ROC 曲线下面积，既有指标不跟）, PTX（NVIDIA 虚拟指令集，既有技术不作新方向）, daily_stock_analysis（股票应用，不跟）, auto-ontology（既有应用层，不跟）
+NVIDIA Snapshot（初始化 GPU 进程恢复）, PodSnapshot（Snapshot checkpoint CRD）, SnapshotJob（启动后创建 checkpoint 的 CRD）, SinkState（自适应低秩 recurrent state）, linear attention sink（线性层低维子空间现象）, REAL loss（直接优化真实接受长度的草稿训练目标）, Rao-Blackwellization（既有降方差方法，不作新方向）, EngineAgent（层级索引驱动端侧模型适配）, Functional Cache Divergence（跨模型版本 KV 复用的行为偏差）, SteerDistill（闭环教师引导的 agent 量化蒸馏）, SFU-Sim（MUFU 逐位数值模拟）, MUFU（NVIDIA 特殊函数指令，既有技术）, tritify（全整数确定性推理 runtime）, TorchTPU（既有 PyTorch TPU 后端，本轮补记）
+MACaQ（层独立的 calibrated quantization）, MACaQ-R（保留标准 GGUF 格式的 code refinement）, Flip-Refinement（Hessian-aware 相邻 FP4 code 坐标下降）, Model DHT（模型 torrent 发现服务，既有分发概念，本轮补记）
+
+<!-- 2026-11-13 新增（18 组，经一手来源查证；别名合并，含不跟项） -->
+SGLang-Neuron, MegakernelSpec, SGLang Consortium（协作机制，非新推理算法）, neuron-chunk（整块 prefix cache）, kimi-prompt（整轮 prompt prefix cache）, CBTS（coverage-based test selection，TRT-LLM CI，不跟）, SOAP（二阶训练优化器，不跟）, FOAM（Factored One-sided Adam-Moment，训练优化器，不跟）, ODE（常微分方程，既有泛词不跟）, LazyWeights, Optical Broadcast Memory / OBM, Tap-and-Amplify, MOSCA, SoScale, Snoopie（NVBit 多 GPU 通信分析器）, CAAS（Chain-Advancing Action Scheduling）, KQuant（Nace/Kapitsa MLX 权重量化包，3.7x 指 KL 改善，非任务准确率）, SO-Arena（决策模型能力与可靠性基准）
+
+<!-- 2026-11-14 新增（经一手来源查证；4 组，含不跟项） -->
+inferlab（速度与量化质量联合评测，硬件表待首跑）, HMX（Hexagon Matrix eXtension，高通既有矩阵扩展，不作新方向）, APU（Accelerated Processing Unit，既有 CPU/GPU 集成处理器术语，不作新方向）, open-code-review（alibaba/open-code-review，代码审查应用，不跟推理源）
+
+<!-- 2026-11-15 新增（novelty 搜索，经一手仓库查证） -->
+Tokspur, Pack v3（Tokspur planar 权重布局，模型专用格式，不等同通用 GGUF 支持）
+tiny-voca, Dizione（英语 phonemizer）, LLVQ / Tetra（既有 Leech-lattice 项目的新布局与结果，非新算法首发）, QADD（Disaggregated Quantization 的量化感知蒸馏，既有方向补记，不重复报道）
+
+<!-- 2026-11-16 新增（novelty 搜索，经一手仓库/发布页查证；7 组，含不跟项） -->
+HRX / hrx-loom（Hip Runtime Extended，ROCm/hrx-system，10-29 既有发布补源）, inferzero / arcinferzero（11-10 改名，Intel Level Zero 原生引擎）, QVB8 / QVB8R（逐元素 L∞ 有界权重与 KV 压缩）, certified KV cache（QVB8 跨 GPU 架构状态恢复，非通用输出等价保证）, FlashProve（anthropics/FlashProve，11-02 既有可证明推理研究原型，明确不维护，记术语不挂长期候选）, exact-match / clipped-gap acceptance policy（FlashProve 证明契约，非真实性证明）, DP4a（既有整型点积指令，inferzero 路径，不作新发明）
+
+<!-- 2026-11-16 补记（8 组，脚本新词及本轮一手核对） -->
+ACL（Ascend Computing Language，tokenspeed #3480 的 NPU 虚拟内存 API，既有技术不作新方向，PR 关闭未合入）, VNNI（既有 x86 向量神经网络指令，llama.cpp b12418 的 Q2_0 dot product，不作新方向）, cudamemcpy-tuner / CMT（pageable copy 的多线程多 staging-buffer 调参）, MMFlash（视觉依赖加权草稿训练，arXiv:2611.18482，11-13 提交）, inside-llm（GGUF lockstep / free token 与采样链可视化）, FlashState / mamba-frontier-checkpoint / GreedyDual-Size prefix eviction（vLLM #66881 开放集成，论文链接格式未独立核实，不作正式论文入选）, VBMI（既有 x86 向量位操作指令，Q2_0 unpack 路径）, stitch-skills（Google Stitch MCP 的 agent skills，应用层不跟）
+
+<!-- 2026-11-17 新增（novelty 搜索，一手页面查证） -->
+RightNow（GPU kernel lab 的开放模型托管 API，商业补源，非新开源引擎）, ELDR / expert-locality-aware decode routing（7 月既有论文，ATC 11-17 议程补获，非今日首发）
+
+<!-- 2026-11-17 补记（脚本新词与论文一手核对，8 组） -->
+CFG（Classifier-Free Guidance，既有扩散技术，不作新方向）, HalfCheetah（既有 RL 仿真环境，不跟推理源）, OpenRouter（既有模型 API 路由平台，今日 HF 集成，非新引擎）, MiSTiQ / MX-Hash（trellis KV 与 MX 元素重建）, SURMA / Network Per Path Ordering（细粒度 scale-up RMA 引擎与路径序）, GNoF（GPU-native NVMe-oF 完成路径）, LoopFill（looped LM 多 token 流水投机）, ffmpeg-skill（FFmpeg 编辑工具/MCP，应用层不跟）
+
+<!-- 2026-11-18 新增（novelty 搜索，一手仓库查证） -->
+Mjolnir / Mjölnir（Thor 专用 vLLM decode 后端，既有 11-03 测量，本轮补源）, fp6_e2m3（Mjolnir 6-bit KV 格式）, Garlic LLM（PS4 专用原生推理，本轮补源）, PM4（AMD GPU 命令包，既有技术不作新方向）
+
+<!-- 2026-11-18 补记（脚本新词与一手论文/PR，10 组；APU 已知不重复计） -->
+LaTeX（排版系统，Voxt 展示能力，不跟推理源）, NVLS（NVLink SHARP，多播归约 barrier，既有技术补记）, G2P（grapheme-to-phoneme，既有 TTS 前端技术补记）, TPHC（Tensor-Parallel Grouped Hyper-Connections，训练架构研究，暂不跟源）, PPO（Proximal Policy Optimization，既有 RL 算法不跟）, Spool（混合 VLM 逐帧仿射变换复合缓存）, LaFlash / CDA / Capacity-Driven Acceleration（QLC-HBF 活跃与休眠状态容量协同）, AscendGYM / STS / Speedup-Token Score（NPU kernel 优化预算评估）, Gemma 4 compact K=V cache（640 元素重叠 strided views，原型不等于上游合入）, quantization noise floor（引擎/重启/batch/kernel 漂移基线，2611.15671）
+
+<!-- 2026-11-19 新增（novelty 搜索，经一手仓库/官方公告查证；3 组） -->
+TokenWing / Run My AI（llama.cpp 派生 MoE SSD 流式专家引擎）, two-layer router prediction（TokenWing 未来两层专家预测与优先级 I/O，非新通用投机解码算法）, ElastiCache distributed KV caching / Valkey large-object L2（11-18 GA，LMCache + EFA/RDMA，共享 KV 层）
+
+<!-- 2026-11-19 补记（核心盘论文与脚本新词，经一手论文核对；11 组） -->
+Tideway（phase-aware RAM/VRAM 统一池）, LoopCache（cyclic loop KV cache 与 confidence-guided draft updating）, Cap-and-Track（refusal-driven dispatch，异步生产流量）, QDA（closed-loop quantization recipe search，非已释放工具断言）, Late Entry / Wake verification（深上下文缓存配合末端循环验证）, PQRS / Per-Query Routed Sparse Attention（逐 query 路由 key cluster）, experts_offload（Transformers #50717 实验接口，非默认已发布功能）, CriticNPU（硬件设计空间搜索的机理 critic，仿真研究，本轮不挂长期源）, DSE（design-space exploration，既有术语不作新方向）, CurvDelta / CurvLoRA（能力保留与遗忘的参数适配，训练侧不跟）, TSFM / PACT（time-series foundation model 与局部残差适配，时间序列训练侧不跟）
+
+<!-- 2026-11-20 新增（novelty 搜索，经一手仓库/作者博客查证；4 组） -->
+ANEMLL Forge hybrid / V8.2 / SPLIT+GPU（M6 上 ANE FFN 与 GPU mixer 分块流水，研究构建）, Kiln / kiln-webgpu / converted-weight cache（原始权重加载时量化，OPFS 缓存转换后字节，11-08 已发布，本轮补源）, Tensward（既有本地 serving 诊断与逐项调参 CLI，非新引擎，记术语暂不挂候选）, MAPLE / Manifold-Activated Pruning of Latent Experts（AmSach/maple，MoE 专家剪枝配合低比特 GGUF，区别于既有 Maple 同名记录；质量证据有限，本轮记术语不选入日报）
+
+<!-- 2026-11-20 补记（脚本 9 个词候选合并为 7 组 + 研究及博客概念 9 组，经原论文/PR/官方博客核对） -->
+DuplexEval / Omni-DuplexEval（omni 双工评测，judge 帧大小限制，非新推理机制）, DrainJob（Mooncake 已有排空迁移任务，本轮已合入 hard-pin 保留迁移）, HAR（Human Activity Recognition，IMU 应用，不跟）, AutoMaster / Skill-FT（后训练 teacher 干预系统，不跟推理源）, MoBA / FlashMoBA / LightningMoBA（既有块稀疏注意力与新 KV-centric 路由执行）, CRL（Continual Reinforcement Learning，训练侧不跟）, RHEL（Red Hat Enterprise Linux，既有操作系统不作新方向）, TideCache / Transparent Cache Pool / Cache Streamer（固定虚拟地址后的异构缓存物理页重分配）, FrontierReplay / state-only replay（结构边界精确 recurrent checkpoint，避免切断 prefill）, Aggron / Summarization Queue（队头等待期间择机局部摘要）, NariQ（agent 轨迹校准的 trellis 低比特量化）, AscMLA（MLA 单份 FP4 载荷的 K/V 非对称缩放）, NarrowSpec（草稿 residual stream 窄化）, compact update-log GDN migration（2611.26153，同权重 recurrent 请求精确追赶，摘要补记）, CompoundingKernel（2611.19230，kernel agent 逐问题档案与复合搜索，既有 11 月研究补记）, Together Storage Accelerator / TSA / ASTRA（集群 NVMe 对象缓存，权重/数据分发，区别于推理 KV cache）
+
+
+<!-- 2026-11-22 新增（novelty 搜索，一手仓库查证；2 组） -->
+Superlinked Inference Engine / SIE（既有多任务模型按需加载与 LRU 驱逐服务，补源）, FreeVideo / VDN-H3 / Video DeltaNet（既有低显存视频推理栈，10 月开源，11-10 v0.5.0，补源）
+
+<!-- 2026-11-22 补记（脚本 2 个新词，一手发布说明/PR 查证；均不跟） -->
+DIP（device-independent pixel，Voxt 分隔栏宽度单位，界面术语不跟）, OWNERS（llm-d 目录维护者配置，CI 告警归属，不是推理机制）
+
+<!-- 2026-11-22 补记（本轮模型卡、官方博客及 PR 查证；8 组概念） -->
+Inkling 2 Mini / inkling2_loop（共享循环权重、逐 visit KV 与 conv cache）, TML-d24-varloop-research / loop_num_passes / loop_share_cache（单 checkpoint 可变循环数与跨 pass KV 共用，研究用途）, tokenspeed kDisk（Device/Host 之下的进程内 NVMe 前缀层，不等于持久 L3）, KVCacheKind / kv_cache_kind_evict（Mooncake 按异构状态类型驱逐，Open）, prefix_cache_decode_retention_interval（vLLM 在 prefix_match_unit 哈希边界保留 decode state，Open）, access_mode read/write/readwrite（vLLM 分层 connector 读写角色）, Strata SQ-64 / SQ-96 / SQ-128（Hy4-Flash 专用量化包）, pool saturation Value target（llm-d 全池饱和率 HPA 目标，区别于 AverageValue）
+
+<!-- 2026-11-23 novelty 搜索查证；含既有概念与别名，避免重复发现 -->
+Ignis / ignis-webgpu（浏览器 JS/WGSL 推理运行时）, .ignis（分片权重打包格式）, OPFS embedding externalization（既有 OPFS 逐行外置词表机制）, Oceanus / Adaptive KV Cache Streaming V3（共享 ring 与多 slot KV 工作集）, a100-inference-hillclimb（K8s 噪声校准调参）, paired confirmation re-runs（配对复测，既有统计方法）
+
+<!-- 2026-11-23 核心盘与 discover 复核 -->
+Gall（Inkling 2 Mini 的 Rust/Metal 引擎）, MemOnce（最终层紧凑记忆与跨层一次稀疏索引）, HCCL（Huawei Collective Communication Library，既有昇腾集合通信库，不是新发明）
+
+<!-- 2026-11-24 novelty 搜索，经仓库提交与版本说明查证；3 组 -->
+JustFit 2.7 / justfit-llm（Splash 派生 Apple silicon 引擎，11-23 更新，既有项目补源）, LeapQuant GDN state compression（INT8 + rank-4 recurrent state，非逐字输出等价保证）, TQ4 window KV（首尾 BF16 页与中间 norm-corrected 4-bit codes）
+
+<!-- 2026-11-24 核心盘与 discover 补记；24 组，经原论文/官方博客/PR 查证，含不跟项 -->
+OpenDAL（既有统一对象存储库，Omni #10901 的 S3/presigned 下载，非新推理机制）
+ReLU / clamped_relu2（既有激活函数；SM107 MegaMoE 新路径，不作算法首发）
+YaRN（既有 RoPE 扩展，tokenspeed #3771 缩小 draft 位置表）
+CLIP（既有双塔视觉文本模型，训练/检索侧不跟）
+SSL（self-supervised learning，2611.31225 训练侧，不是 TLS）
+LoopRes（loop-aware key 与 residual window，模型微调架构，暂不挂推理源）
+IDM / FDM / LAM（inverse/forward dynamics model 与 latent action model，2611.30898 机器人训练侧不跟）
+WSP / Weight-Space Programming（WeightCode，2611.25476，权重编辑研究，本轮不挂推理源）
+ERNIE 5.5 Flash Preview（模型既有 ERNIE 名称，不作今日新术语发明）
+vLLM-GR / beam session / BeamAttn（生成式推荐单请求多路径执行）
+FlashIndexer（稀疏 indexer head 路由与阈值预筛，需轻量训练）
+HCA / Heavily Compressed Attention（ERNIE 5.5 注意力结构）
+Multi-Router Latent MoE（ERNIE 的多路 router 与 latent expert 结构）
+MultiMax output head（分段 logits 变换与单 pass 融合）
+TOP / True On-Policy RL（SGLang/Miles trainer-rollout 数值契约，权重滞后仍需处理）
+CPA / Corrective Prefix Attention（预计算候选交互后按因果前缀选并行草稿）
+DECAL / commitment risk / parallelism tax（dLLM W4A4 在真实缓存解码器下的校准与提交温度）
+NFA / Near-Far Attention（按区域检索的稀疏注意力）
+GC-MoE K3（双 Green Context role graph，单层合成形状实验）
+ANOR / Early Streaming Buffer / ESB（GPU 热 KV + PNM miss 与 KV 回填解耦）
+NoHairCache（一次模型校准的幂律 KV 驱逐，小模型质量实验）
+KernelShift（CPU kernel agent 面向 Neon/SVE/SVE2/SME2 的适应性基准）
+Feedback Shortcut（latent feedback Transformer 的 state alignment 与流水纠正，小模型研究）
+Loop-PP（depth-recurrent 模型循环 stage 的 pipeline schedule，训练 1F1B，不作 serving 加速）
+
+MixFold, output-channel grouping（面向移动 NPU tile 的混合精度分组）
+
+<!-- 2026-11-26 novelty 搜索，一手仓库查证 -->
+inkling-4090-engine / Astral SM89 port（非官方 Inkling 2 Mini RTX 4090 分支）, legacy/non-blocking stream upload ordering（既有 CUDA 流同步正确性问题，非新算法）
+
+<!-- 2026-11-26 discover 与一手论文/发布说明复核；12 组，含不跟项；NVLS 已于 11-18 记入，不重复新增 -->
+LongCat（既有模型族；Omni #11236 为 tiny-diffusion 启动修复，不作新方向）
+UTF / UTF-8（既有字符编码，vLLM #63668 的增量 detokenization 边界，不跟源）
+RAON / RAON-1-mini（llama.cpp v1.1.0 支持的模型，非新推理机制）
+MoLT / MoLA / U-MoLT / MoL-Hybrid（循环间 KV 选择性记忆与单遍解码，2611.34923，小模型架构研究）
+LiDAR（既有激光雷达术语，2611.34724 为重建应用，不跟推理源）
+DocSEAM（Document Selective Enrichment via Anchored Masking，2611.34420，多页 VLM 训练适配，本轮不跟推理源）
+DFly2 / index sharing（草稿共享 target 稀疏位置选择与 KV，无独立草稿 cache）
+PipeAxes / layer-sliced prefill（计算批宽、层切片深度与传输行组解耦）
+Any-Rate / coded bit-planes（扩展 Hamming code 位平面实现半 bit 嵌套量化）
+FlyingStart（冻结 recurrent-depth 模型的跨 token 线性 warm start）
+Libtt / libtt.so（Tenstorrent PJRT 共享库与 XLA 框架接入）
+inference-optimisation hillclimb（HF Inkling 实验的 control-candidate-control 配置搜索协议）
+
+<!-- 2026-11-27 novelty 搜索，一手发布说明查证；2 组 -->
+FLYX / flyx（enwove 的 C++/CUDA 单文件本地引擎，自动 GPU/RAM KV 放置）, RustingStrata（RustingStudio 的既有 Rust 引擎，1.4.x 新增批量服务及 GPU vision，区别于 Niko1221/Strata）
+
+<!-- 2026-11-27 核心盘一手查证；4 组，连同 novelty 2 组共新增 6 组 -->
+Stable Gated DeltaNet-2 / symmetric erasure（2611.34051，需模型训练配合，非引擎即插即用补丁）, ShowNow / single-latent commitment / shared-history tree execution（2611.34693，动作条件世界模型的播放期间预计算）, RLNumericsPolicy（tokenspeed #3862，按模型注册 rl-bitwise 数值契约）, VMI / T.vmi（TileLang v0.1.16 的 Ascend 950 虚拟机指令和自动向量化）
+
+<!-- 2026-11-28 novelty 搜索，一手仓库与发布说明查证 -->
+openset-llm（PrismML 分支上的三元权重 CPU 引擎，11-25 首发）, Bonsai-2-27B（PrismML 三元 Qwen3.8 权重，模型量化来源非本引擎发明）, agent-loop resume（openset 的磁盘前缀状态恢复，既有缓存概念补记）
+llm.asm（alesha-pro 的 Qwen3-0.6B 汇编/裸机实验，权重另占约 614 MiB；学习与研究用途，本轮不挂长期候选）, .asmbin（该实验的独立权重格式，非通用 GGUF）
+DataProto（Mooncake 的结构化批数据/字段分片传输对象，非新推理算法；#5837 修复 NumPy 字节复制，#5796 支持多 rank 分片写回）
+GGUF Radar / gguf-radar（静态模板与模型制品检查、规范重建）, chat template poisoning（既有提示注入手法，11-27 报告观察到尾随 GGUF 载荷与延后模板激活组合，不是加载即自动执行）
+
+<!-- 2026-11-29 novelty 搜索，一手仓库与提交查证；4 组，均为补源或既有工程术语 -->
+NInfer-all（iamwavecut/ninfer-all，NInfer 多分支整合，不作全新引擎首发）
+request parking / prefill-stall-budget-ms round（该引擎的 KV 容量让渡和按 decode round 约束 prefill，既有调度思路）
+WDDM elastic expert-cache copy ordering（该引擎专家缓存伸缩采用 delivery kernel 队列，既有 CUDA 执行次序问题）
+bnk / BNK_DS_PF_HELP（V100 专用引擎及默认关闭的双卡 prefill helper；新源而非新算法）
+
+<!-- 2026-11-29 discover 候选查证；2 组均为既有名词，不新增候选源 -->
+UMT5 / umT5（Google UniMax 多语预训练模型，既有模型；SGLang #53723 为 Wan BF16 文本编码器适配，非新推理方向）
+AIME（既有数学竞赛评测名；DeepInfer #336 的多采样共识准确率统计，非 serving 机制）
