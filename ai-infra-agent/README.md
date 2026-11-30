@@ -1,6 +1,6 @@
 # daily-ai-infra — AI 推理优化日报 Agent
 
-每天固定时间（默认 09:00）自动抓取 AI infra 推理相关公开源的最新动态，用 Claude CLI 分类整理成日报，邮件发送到指定邮箱。
+每天固定时间（默认 09:00）自动抓取 AI infra 推理相关公开源的最新动态，用 Codex CLI 分类整理成日报，邮件发送到指定邮箱。
 
 ## 抓取源（全部公开，无需 token）
 
@@ -12,7 +12,7 @@ Hacker News（Algolia）· Reddit r/LocalLLaMA · 11 个博客 RSS ·
 **LMSYS/SGLang 博客**（该站无 RSS、页面是 Next.js 前端渲染，`fetch_lmsys()` 解析其内嵌 JSON）。
 
 **拓源盘**（`agent.py discover`）：GitHub Trending 日/周榜 · topic 搜索的近期高星仓 ·
-策展 awesome 清单的增量条目 · 新术语识别。外加 Claude 的 novelty 搜索。
+策展 awesome 清单的增量条目 · 新术语识别。外加 Codex 的 novelty 搜索。
 
 高频被提及的新仓会**自动晋升**进 `repos.json` 的 `tracked`，不用改代码。
 
@@ -21,16 +21,16 @@ Hacker News（Algolia）· Reddit r/LocalLLaMA · 11 个博客 RSS ·
 ```
 launchd  (每天 09:00)
   └─ ai-infra-agent/run.sh                 唯一入口
-       └─ source ../scripts/_env.sh        PATH / 代理 / proxy_ok / run_claude
-            └─ claude --print  按 .claude/skills/daily-ai-infra.md 执行
+       └─ source ../scripts/_env.sh        PATH / 代理 / proxy_ok / run_agent
+            └─ codex exec  按 .agents/skills/daily-ai-infra/SKILL.md 执行
                    ├─ agent.py fetch    ──┐
                    ├─ agent.py dedup      │ 核心盘 → 归一化 JSON → 跨天去重
                    ├─ agent.py discover   │ 拓源：Trending / awesome 增量 / 新术语
-                   ├─ WebSearch           │ novelty 搜索（需要判断力，脚本做不了）
+                   ├─ web search          │ novelty 搜索（需要判断力，脚本做不了）
                    ├─ agent.py stats      │ 阅读时间自检（>20 分钟就回去砍）
                    └─ ../scripts/send_mail.py  → 📧
                                           │
-       └─ 降级兜底（claude 崩了也不空手）  ─┘
+       └─ 降级兜底（codex 崩了也不空手）  ─┘
             L2 报告填了一半 → 加横幅补发
             L3 只有抓取结果 → agent.py fallback 发原始条目
             L4 什么都没有   → 才发失败告警
@@ -41,8 +41,8 @@ launchd  (每天 09:00)
 | 组件 | 最低版本 | 说明 |
 |------|---------|------|
 | macOS | — | 用 launchd 调度（`scripts/install-schedule.sh`）；Linux 需改用 systemd timer |
-| Claude Code CLI | 1.0+ | 已登录。`claude --version` 验证 |
-| Node.js | 可选 | 本 agent **不需要** node（claude 是原生二进制）；`_env.sh` 会按 nvm→Homebrew 探测备用 |
+| Codex CLI | 支持 `exec` | 已登录；本机验证版本为 0.167.0。`codex --version` 查看版本 |
+| Node.js | 可选 | 本 agent **不需要** node（codex 是原生二进制）；`_env.sh` 会按 nvm→Homebrew 探测备用 |
 | Python | 3.9+ | 抓取/去重/发信全部只用标准库，**无需 pip 装包** |
 | 发信邮箱 | — | QQ 邮箱 / Gmail 任选，都需要生成"授权码/App Password"（不是登录密码） |
 
@@ -55,14 +55,16 @@ git clone <this-repo> ~/Projects/personal_agents
 cd ~/Projects/personal_agents
 ```
 
-### 2. 验证 Claude CLI 可用
+### 2. 验证 Codex CLI 可用
 
 ```bash
-claude --version
-claude --print -p "ping" | head -3   # 确认能调通
+codex --version
+codex login status
+codex exec --sandbox read-only "Reply with OK only. Do not use tools."   # 确认能调通
 ```
 
-如未安装，参考 [Claude Code 官方安装](https://claude.com/claude-code)。
+如未安装，参考 [Codex CLI 官方文档](https://developers.openai.com/codex/cli)。
+定时任务的启动参数、模型配置和访问范围统一见[共享运行环境](../README.md#scripts_envsh--共享运行环境)。
 
 ### 3. 准备发信凭证（二选一）
 
@@ -125,7 +127,7 @@ printf '📋 发信测试\n\n📌 说明\n● [链接渲染测试](https://githu
 # 预期: MAIL SENT → your_receiver@gmail.com (subject: 📋 发信测试)
 ```
 
-**只测抓取**（不调用 claude，约 5 分钟）：
+**只测抓取**（不调用 codex，约 5 分钟）：
 
 ```bash
 python3 ai-infra-agent/agent.py fetch --mode daily | python3 ai-infra-agent/agent.py dedup --no-record > /tmp/t.json
@@ -160,7 +162,7 @@ launchctl kickstart -p gui/$(id -u)/local.ai-infra-agent
 
 | | crontab | launchd |
 |---|---|---|
-| 权限 | 需手动给 `/usr/sbin/cron` 开 Full Disk Access，否则 Claude CLI 读不到 `~/.claude/` | 以登录会话身份运行，天然有权限 |
+| 权限 | 需手动给 `/usr/sbin/cron` 开 Full Disk Access，否则 Codex CLI 读不到 `~/.codex/` | 以登录会话身份运行，天然有权限 |
 | 睡眠 | 到点机器在睡 → **这一次直接丢掉** | 唤醒后补跑 |
 | 路径 | 必须写绝对路径 | plist 里带 `WorkingDirectory` |
 
@@ -208,11 +210,11 @@ python3 ai-infra-agent/agent.py stats <报告> --budget 20    # 阅读时间，�
 
 ### 2. 失败分四级降级，绝不空手而归
 
-`run.sh` 在 claude 退出后按产物决定怎么办：
+`run.sh` 在 codex 退出后按产物决定怎么办：
 
 | 级别 | 条件 | 动作 |
 |---|---|---|
-| L1 | 退出码 0 且报告可用 | 正常，claude 自己发信 |
+| L1 | 退出码 0 且报告可用 | 正常，codex 自己发信 |
 | L2 | 报告**已填过内容**（≥5 条） | 加「未完成」横幅补发半成品 |
 | L3 | 无可用报告，但抓取 JSON 在 | `agent.py fallback` 发几百条带链接的原始条目 |
 | L4 | 什么都没有 | 才发失败告警 |
@@ -277,9 +279,9 @@ MAIL_TO=user1@x.com,user2@y.com
 
 ```
 personal_agents/
-├── .claude/skills/daily-ai-infra.md    # 流程真值（步骤 + 分类 + 预算）
+├── .agents/skills/daily-ai-infra/SKILL.md    # 流程真值（步骤 + 分类 + 预算）
 ├── scripts/                            # 跨 agent 共享，只有 3 个
-│   ├── _env.sh                         #   PATH / 代理 / proxy_ok / run_claude
+│   ├── _env.sh                         #   PATH / 代理 / proxy_ok / run_agent
 │   ├── send_mail.py                    #   通用 SMTP 发信（markdown→HTML）
 │   └── install-schedule.sh             #   通用 launchd 安装器
 ├── ai-infra-agent/                     # 本 agent，自包含
@@ -303,12 +305,12 @@ personal_agents/
 
 | | 核心盘 | 拓源 |
 |---|---|---|
-| 命令 | `agent.py fetch` | `agent.py discover` + Claude 的 WebSearch |
+| 命令 | `agent.py fetch` | `agent.py discover` + Codex 的 web search |
 | 干什么 | 盯**已知**的 23 个仓 + arXiv + 博客 + HN/Reddit | 找**你还不知道**的项目/方向/术语 |
 | 产出 | PR / Release / 论文 / 博客 / 社区各节 | 报告的「🆕 新兴方向」节（≤4 条） |
 | 记忆 | `state/seen.json`（机器哈希，防重复报） | `config/sources.md`（人类可读，防重复**发现**） |
 
-拓源三招脚本化（GitHub Trending、awesome 清单增量、新术语识别），第四招 novelty 搜索靠 Claude 判断。
+拓源三招脚本化（GitHub Trending、awesome 清单增量、新术语识别），第四招 novelty 搜索靠 Codex 判断。
 新术语识别的原理：拿今天抓到的所有标题/摘要，减去 `sources.md`「已知术语」里的词——**剩下的就是信号**。
 
 沉淀闭环：新发现 → `sources.md` 候选观察 → 连续出料 → 提升进 `repos.json` 的 `tracked` →
@@ -356,7 +358,7 @@ printf '📋 发信测试\n\n📌 说明\n● [链接测试](https://github.com/
 | `MAIL FAILED: timeout` | 本机到 SMTP 端口不通（代理/防火墙）；QQ 可试 `SMTP_PORT=587`；Gmail 在国内网可能被墙，换 QQ |
 | `MAIL FAILED: (550, b'Mail content denied')` | QQ 判定正文异常（外链太多），先用短报告试；或在 QQ 邮箱里把发件地址加白名单 |
 | 发送成功但收件箱没收到 | 查垃圾箱；QQ 发 Gmail 首次可能被判垃圾，将发件地址加到通讯录 |
-| 日志里 `command not found: claude` | launchd 的 PATH 不含 `~/.local/bin`；确认 `run.sh` 第一行 source 了 `../scripts/_env.sh` |
+| 日志里 `command not found: codex` | launchd 的 PATH 不含 `~/.local/bin`；确认 `run.sh` 第一行 source 了 `../scripts/_env.sh` |
 
 ### 报告没生成
 
@@ -366,7 +368,7 @@ printf '📋 发信测试\n\n📌 说明\n● [链接测试](https://github.com/
 cat logs/daily-ai-infra-*.log | tail -200
 ```
 
-- `claude --print` 卡住 → 检查 `claude auth` 是否过期
+- `codex exec` 失败 → 先看日志，再用 `codex login status` 检查登录；需重新认证时运行 `codex login`
 - 抓取某个源失败但整体应该继续 → skill 已容错，会跳过
 
 ### 定时没触发
@@ -391,7 +393,7 @@ rm -rf ~/.config/ai-infra-agent
 
 # 删代码（可选）
 rm -rf ai-infra-agent scripts/send_mail.py \
-       .claude/skills/daily-ai-infra.md
+       .agents/skills/daily-ai-infra/SKILL.md
 ```
 
 ## 安全注意

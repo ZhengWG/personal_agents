@@ -142,6 +142,16 @@
       "releases": true
     },
     {
+      "repo": "jesdga95/basalt",
+      "prs": false,
+      "releases": true
+    },
+    {
+      "repo": "mw00/project-maya",
+      "prs": false,
+      "releases": true
+    },
+    {
       "repo": "deepseek-ai/DeepInfer",
       "prs": true,
       "releases": true
@@ -153,6 +163,12 @@
       "runs_seen": 2,
       "source": "mention",
       "last_seen": "2026-10-16"
+    },
+    "ggml-org/llama.cp": {
+      "mentions_total": 2,
+      "runs_seen": 1,
+      "source": "mention",
+      "last_seen": "2026-10-27"
     }
   },
   "ignore": [

@@ -1,3 +1,8 @@
+---
+name: vllm-omni-issue
+description: Triage unclaimed vLLM Omni issues and, when explicitly requested, reproduce and fix one in an isolated worktree with a managed GPU pod.
+---
+
 # vllm-omni-issue — 社区 issue 分诊 + 手动修复
 
 `vllm-omni-issue-agent/run.sh` 有两种模式，prompt 会告诉你是哪一种：
@@ -142,7 +147,7 @@ python3 $A pod prep --model Qwen/Qwen2.5-Omni-3B   # 同步代码 + 对齐 vllm 
 - **从 `pod up` 到 run.sh 删 pod，卡一直占着**。拉模型、装环境、你读代码想方案的时候都占着，
   只有 `pod run --gpu` 那条命令跑的时候放给它用，跑完立刻占回来。
 - `prep` 很慢（vllm 版本对不上要现装、模型几十 GB），它在后台跑，`--wait 540` 等不完会提示
-  `agent.py pod wait <id>`，接着等就行。**这几条 Bash 调用要设 `timeout: 600000`**。
+  `agent.py pod wait <id>`，接着等就行。**长命令使用终端工具的后台会话并轮询；不要因单次等待结束而中断任务**。
 - 环境装不上（pip 冲突、模型拿不到）就如实写进报告收尾，不要硬凑一个"差不多"的环境去下结论。
 
 ### 3. 先证明它确实坏了

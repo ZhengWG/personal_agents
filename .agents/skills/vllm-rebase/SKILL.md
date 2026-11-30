@@ -1,8 +1,13 @@
+---
+name: vllm-rebase
+description: Resolve conflicts from the daily vLLM rebase rehearsal in isolated worktrees and write the analysis in its generated report.
+---
+
 # vllm-rebase — 每日 rebase 演练的分析步骤
 
 `vllm-rebase-agent/run.sh` 已经把**机械部分**跑完了：抓远端、开隔离 worktree、
-把 Ant delta 演练 merge/rebase 到最新社区 main 和最新 release tag、把每个冲突
-和每个掉的 patch 记进 `state/last-run.json`，并渲染成 `reports/<date>.md` 的事实部分。
+将最新社区 main merge 进 tracker，把 Ant delta rebase 到最新 release tag，
+并把每个冲突和掉的 patch 记进 `state/last-run.json`，并渲染成 `reports/<date>.md` 的事实部分。
 
 **你负责两件事**：
 1. **解冲突** —— 用 `agent.py resolve` 逐个解，产出一棵完整的候选分支（只在本地，不推送）；
@@ -12,12 +17,14 @@
 
 - **不要动用户的主 checkout**（`~/Projects/workspaces/vllm-ant` 等）。解冲突只在
   `~/.cache/vllm-rebase-agent/<仓库名>/` 的专用 worktree 里做，那是 agent 的地盘。
-- **不要 push 任何分支**，也不要改仓库里的任何 ref。候选分支由 `resolve finish` 落在本地，
-  推不推由人决定。
+- **不要 push 任何分支**，也不要改仓库里的任何 ref。候选分支由 `resolve finish` 落在本地；是否自动推送由外层脚本按配置和验收结果决定，
+  tracker 解冲突候选及正式 release 仍须人工确认。
 - **不要手动跑 `git rebase --continue` / `--skip` / `--abort`**。全部走 `agent.py resolve`，
   否则解法的依据不会被记录，报告里就成了一段没人能复核的黑历史。
 - **不要动报告里 `<!-- claude-analysis -->` 之前的内容**。那是机械产出的事实，
   和 `state/last-run.json` 一一对应，改了就对不上了。
+- 修改验收工具后，运行 `python3 vllm-rebase-agent/agent.py ci`。修复具体适配代码时还要运行相关
+  项目 UT。没有完整依赖时如实记录未运行的测试，不能把 lint / compile 当作项目 UT。
 
 ## 步骤
 
@@ -75,9 +82,10 @@ omni 的三个引擎修复）。每一条都要在报告里写明：要不要回
 
 ### 3. 解冲突（对每个有冲突的 rebase/merge 任务）
 
-用 `agent.py resolve` 的一步一停接口。**顺序很重要**：先 `tracker`，再 `daily`/`release` ——
-tracker 解完会落一个候选分支，后两者会自动拿它当重放基线；tracker 没解好，
-后两者只能退回那棵落后几百个提交的裸 `public_tracker`，delta 对齐这项就整个失效。
+用 `agent.py resolve` 的一步一停接口，先 `tracker`，再 `release`。
+只处理本轮 `last-run.json` 中的任务，不再运行 main-daily。
+tracker 解完会落一个候选分支，release 会自动拿它当重放基线；tracker 没解好，
+release 只能退回那棵落后几百个提交的裸 `public_tracker`，delta 对齐这项就整个失效。
 
 ```bash
 A=~/Projects/personal_tools/personal_agents/vllm-rebase-agent/agent.py

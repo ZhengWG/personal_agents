@@ -37,8 +37,10 @@ def git(args, cwd, check=True, extra=None):
 
 def slugify(title):
     body = re.sub(r"^\s*(\[[^\]]*\]\s*:?\s*)+", "", title)
-    words = re.findall(r"[A-Za-z0-9]+", body.lower())
-    return "-".join(words)[:40].strip("-") or "fix"
+    slug = "-".join(re.findall(r"[A-Za-z0-9]+", body.lower()))
+    if len(slug) > 40:                      # 在单词边界截，别切出 "valueerro" 这种半截词
+        slug = slug[:41].rsplit("-", 1)[0]
+    return slug or "fix"
 
 
 def _alive(owner):

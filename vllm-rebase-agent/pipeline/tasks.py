@@ -1,6 +1,6 @@
 """每日 rebase 的任务执行层 —— 只做机械动作，不做判断。
 
-判断（这个冲突该怎么解）留给 Claude + 仓库里的 ant-release-rebase skill。
+判断（这个冲突该怎么解）留给 Codex + 仓库里的 ant-release-rebase skill。
 这里只负责：抓远端 → 隔离 worktree → 演练 merge/rebase → 把"哪里炸了"如实记下来。
 
 一条设计原则：**一轮要把所有问题都找出来**。遇到冲突不停在第一个上，
@@ -43,7 +43,7 @@ def _drive_rebase(wt, onto, upstream):
     """跑一趟 rebase，遇到停顿就记录并 skip，直到走完。
 
     两种停顿要分开看：
-      - 有冲突文件 → 真冲突，需要人/Claude 按 playbook 解。
+      - 有冲突文件 → 真冲突，需要人/Codex 按 playbook 解。
       - 没有冲突文件 → `--empty=stop` 拦下的空 patch。**这才是最危险的那种**：
         不加 --empty=stop 的话 git 会一声不吭地把它丢掉（SKILL.md 里 v0.25.0 的事故）。
     """
@@ -325,7 +325,7 @@ def resolved_push_blockers(sess, spec, push_enabled, run_started=None):
     只说第一条会让人修完一个又撞下一个。
 
     `run_started` 用来判断会话是不是本轮的，和 run.sh 的 fresh() 同一个道理：
-    resolve.json 里躺着的会话可能是昨天留下的。claude "正常退出"但其实没跑
+    resolve.json 里躺着的会话可能是昨天留下的。codex "正常退出"但其实没跑
     resolve（判断无需解冲突、或者只跑了 render 就收尾），照推就会把上一轮的
     候选树推到远端。release 任务尤其隐蔽 —— 它的 onto 是 RC tag，tag 不变时
     onto_sha 看着一致，但 head 还是昨天那棵。
@@ -361,11 +361,10 @@ def resolved_push_blockers(sess, spec, push_enabled, run_started=None):
 
 
 def push_resolved(repo_cfg, task, sess, ctx, push_enabled):
-    """推 Claude 解完冲突的候选树。
+    """推 Codex 解完冲突的候选树。
 
     为什么不能复用 maybe_push：它在机械阶段跑，那时有冲突的任务 status 还是
-    conflicts，第三道闸直接挡掉。而 daily/release 在 21 天里一次都没"机械就干净"
-    过 —— rebase 撞天天在变的上游本来就是常态。真正值得推的产物是解完之后的候选树。
+    conflicts，第三道闸直接挡掉。release 重放可能需要按 playbook 解冲突，解完之后的候选树要单独验收。
 
     推的是会话里记下的 head（一个确定的 sha），不是 worktree 的 HEAD：一个仓的
     三个任务共用一棵 worktree，HEAD 停在最后跑完的那个任务上，拿它推会推错东西。
@@ -633,9 +632,9 @@ def _mirror_one_ref(repo_cfg, spec, script, ref):
 
 
 def extract_playbook(repo_cfg, dest):
-    """把仓库里的 ant-release-rebase skill 抠出来存本地，给 Claude 读。
+    """把仓库里的 ant-release-rebase skill 抠出来存本地，给 Codex 读。
 
-    不能让 Claude 直接读 worktree：worktree 停在 detached 的演练结果上，
+    不能让 Codex 直接读 worktree：worktree 停在 detached 的演练结果上，
     skill 文件可能压根不在那个 commit 里。
     """
     os.makedirs(dest, exist_ok=True)

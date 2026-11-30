@@ -1,14 +1,14 @@
 # personal_agents
 
-个人自动化 Agent 集合。用 **Claude CLI + launchd** 把重复的日报工作交给 Agent，定时跑、自动发。
+个人自动化 Agent 集合。用 **Codex / Claude CLI + launchd** 把重复的日报工作交给 Agent，定时跑、自动发。
 
 ## 🧩 Agents
 
 | Agent | 触发 | 功能 | 详情 |
 |-------|------|------|------|
 | [daily-ai-infra](./ai-infra-agent/) | 每天 09:00 | 核心盘（23 个推理仓 PR/Release + arXiv + 博客 + HN/Reddit）+ 拓源（Trending / awesome 增量 / 新术语），SMTP 发邮件 | [部署文档](./ai-infra-agent/README.md) |
-| [vllm-omni-issue](./vllm-omni-issue-agent/) | 每天 15:00 + 手动 `--fix` | 扫 vllm-omni 社区新开的 bug，按 timeline 判断有没有人认领，Claude 分诊（值不值得修 / 在 H20 上能不能复现 / 要几张卡）；手动 `--fix <号>` 时拉本地分支、起 GPU pod 占卡、复现、修、写回归测试（不推送、不开 PR）；落报告 + macOS 通知 | [部署文档](./vllm-omni-issue-agent/README.md) |
-| [vllm-rebase](./vllm-rebase-agent/) | 每天 07:40 | 在隔离 worktree 里把 `vllm-ant` / `vllm-omni-ant` 的 Ant delta 演练 rebase 到最新社区 main 和最新 release tag，提前暴露冲突、掉 patch、delta 漂移，并按 playbook 自动解冲突产出本地候选分支（不推送）；落报告 + macOS 通知 | [部署文档](./vllm-rebase-agent/README.md) |
+| [vllm-omni-issue](./vllm-omni-issue-agent/) | 每天 15:00 + 手动 `--fix` | 扫 vllm-omni 社区新开的 bug，按 timeline 判断有没有人认领，Codex 分诊（值不值得修 / 在 H20 上能不能复现 / 要几张卡）；手动 `--fix <号>` 时拉本地分支、起 GPU pod 占卡、复现、修、写回归测试（不推送、不开 PR）；落报告 + macOS 通知 | [部署文档](./vllm-omni-issue-agent/README.md) |
+| [vllm-rebase](./vllm-rebase-agent/) | 每天 07:40 | 在隔离 worktree 里同步 `vllm-ant` / `vllm-omni-ant` 的 tracker，并把 Ant delta 演练 rebase 到最新 release tag；按 playbook 解冲突，验收后自动推送演练分支；落报告 + macOS 通知 | [部署文档](./vllm-rebase-agent/README.md) |
 
 每个 agent 的部署、配置、排障请看自己的 README。本文件只讲**整个仓库共享的底座**。
 
@@ -19,11 +19,11 @@
 ```
 launchd  (scripts/install-schedule.sh <agent> 安装)
   └─ <agent>/run.sh                      # agent 的唯一入口（daily / --since range）
-       └─ source scripts/_env.sh         # 共享：PATH / 代理 / proxy_ok / run_claude
-            └─ claude --print -p "按 .claude/skills/<agent>.md 执行..."
-                   └─ .claude/skills/<agent>.md    # 步骤 + 分类规则 + 输出格式（流程真值）
+       └─ source scripts/_env.sh         # 共享：PATH / 代理 / proxy_ok / run_agent
+            └─ run_agent → codex exec / claude --print
+                   └─ .agents/skills/<agent>/SKILL.md  # 步骤 + 分类规则 + 输出格式（流程真值）
                           ├─ <agent>/agent.py <verb>   # 该 agent 的唯一 CLI（抓取/去重/拓源…）
-                          ├─ WebSearch                 # 只留需要判断力的部分（novelty 搜索）
+                          ├─ web search                # 只留需要判断力的部分（novelty 搜索）
                           └─ scripts/send_mail.py      # 共享 SMTP 发信
 ```
 
@@ -31,25 +31,25 @@ launchd  (scripts/install-schedule.sh <agent> 安装)
 每个 agent 的抓取/处理逻辑全部收在自己目录里，**一个 `run.sh` + 一个 `agent.py`**。
 加第二个 agent 不会让 `scripts/` 继续膨胀。
 
-**shell 不碰数据**：`run.sh` 只负责搭环境、调 claude、失败兜底；流程真值只住在 skill 里一份；
+**shell 不碰数据**：`run.sh` 只负责搭环境、调 codex、失败兜底；流程真值只住在 skill 里一份；
 数据处理全在 `agent.py` 的子命令里。三者职责不重叠。
 
 **能脚本化的就不要让模型手爬**：HTML 解析、去重、统计一律进 `agent.py`；
-只有真正需要判断力的（挑选、总结、novelty 搜索）才留给 Claude。
+只有真正需要判断力的（挑选、总结、novelty 搜索）才留给 Codex。
 
 ## 📂 顶层结构
 
 ```
 personal_agents/
 ├── README.md                 # 本文件（索引 + 共享底座）
-├── CLAUDE.md                 # 项目级 Claude 指令
+├── AGENTS.md                 # 共用项目指令
 ├── .gitignore                # 屏蔽 logs/ reports/ *.env
 │
-├── .claude/skills/           # 所有 agent 的任务定义
+├── .agents/skills/           # 所有 agent 的任务定义（每个目录一个 SKILL.md）
 ├── logs/                     # 所有 agent 的运行日志
 │
 ├── scripts/                  # 共享底座，只有 3 个文件
-│   ├── _env.sh               #   PATH / 代理 / proxy_ok / run_claude
+│   ├── _env.sh               #   PATH / 代理 / proxy_ok / run_agent
 │   ├── send_mail.py          #   通用 SMTP 发信
 │   └── install-schedule.sh   #   通用 launchd 安装器
 │
@@ -61,11 +61,11 @@ personal_agents/
 │   ├── state/                #   candidates.json / triage.json / fix.json / pod.json
 │   └── reports/              #   YYYY-MM-DD.md + fix-<号>.md
 │
-├── vllm-rebase-agent/        # 每日 rebase 演练（只读，不推送）
+├── vllm-rebase-agent/        # tracker 同步 + release 演练（验收后推送）
 │   ├── run.sh                #   唯一入口
 │   ├── agent.py              #   唯一 CLI：run/render/notify/status/playbook
 │   ├── pipeline/             #   gitutil / tasks / resolve / verify / report / paths
-│   ├── config/tasks.json     #   仓库 + 三个任务 + 推送开关
+│   ├── config/tasks.json     #   仓库 + tracker/release 任务 + 推送开关
 │   ├── state/                #   last-run.json + 各仓库抠出来的 playbook
 │   └── reports/              #   YYYY-MM-DD.md
 │
@@ -103,20 +103,51 @@ python3 scripts/send_mail.py path/to/report.md
 #!/bin/zsh
 set -uo pipefail
 source "${0:A:h}/../scripts/_env.sh"   # 同时设好 $REPO
+configure_agent "$@" || exit $?
+set -- "${AGENT_ARGS[@]}"
 cd "$REPO" || exit 1
 
 if ! proxy_ok; then ... fi                    # 代理预检
-run_claude 1200 "按 .claude/skills/<agent>.md 执行..."   # 带看门狗调 claude
+run_agent 1200 "Follow .agents/skills/<agent>/SKILL.md..."   # 带看门狗调所选 Agent
 ```
+
+三个入口均支持 `--driver codex|claude`、`--model <模型名>`、`--effort <强度>`。
+默认是 `codex / gpt-6.1-sol / high`；选 Claude 且不指定模型时沿用 Claude CLI 的默认模型。
+配置优先级：命令行 > `AGENT_DRIVER` / `AGENT_MODEL` / `AGENT_EFFORT` 环境变量 >
+`~/.config/personal-agents/runner.env` > 默认值。模型名原样传给所选 CLI，不拆分其中的连字符；
+effort 支持 `low`、`medium`、`high`、`xhigh`、`max`，具体模型是否支持由 CLI 校验。
+
+```bash
+ai-infra-agent/run.sh --driver codex --model gpt-6.1-sol --effort high
+vllm-omni-issue-agent/run.sh --driver claude --model opus --effort high
+AGENT_MODEL=gpt-6.1-sol AGENT_EFFORT=medium vllm-rebase-agent/run.sh --repo vllm-ant
+```
+
+定时任务也读取本机配置文件，无需重装 launchd。例如：
+
+```bash
+mkdir -p ~/.config/personal-agents
+cat > ~/.config/personal-agents/runner.env <<'EOF'
+AGENT_DRIVER=codex
+AGENT_MODEL=gpt-6.1-sol
+AGENT_EFFORT=high
+EOF
+```
+
+切换 driver 时一起指定对应模型，避免沿用另一 driver 的模型名。
+`run_agent` 按 driver 选择 `codex exec` 或 `claude --print`，固定仓库根目录，
+共用 `AGENTS.md` 和 `.agents/skills/` 中的任务指令。两种 CLI 分别使用自己的登录配置。
+Codex 开启实时网页搜索并使用 `danger-full-access`；Claude 使用原自动化的
+`--dangerously-skip-permissions`。各任务的写入、推送和 GPU 操作边界由 skill 与 `agent.py` 约束。
 
 它解决的几个具体坑（都实测确认过）：
 
 | 坑 | `_env.sh` 的处理 |
 |---|---|
-| launchd 的 PATH 只有 `/bin:/usr/bin:/usr/ucb:/usr/local/bin` | 显式加 `~/.local/bin`（claude）和 node |
+| launchd 的 PATH 只有 `/usr/bin:/bin:/usr/sbin:/sbin` | 显式加 `~/.local/bin`（codex），并探测 node / ossutil |
 | node 可能是 nvm 也可能是 Homebrew | 按顺序探测，不假设 |
-| 交互式 shell 里没有代理变量，直连 API 会 403 | 显式 export（这里是唯一来源） |
-| `timeout` 是 Homebrew coreutils，干净 PATH 里没有 | `run_claude` 自带 `sleep + kill` 看门狗 |
+| 定时任务没有交互式 shell 的代理变量 | 显式 export（这里是唯一来源） |
+| `timeout` 是 Homebrew coreutils，干净 PATH 里没有 | `run_agent` 自带 `sleep + kill` 看门狗 |
 | `source ~/.zshrc` 在非交互 shell 会中途中断 | 完全不 source，自包含 |
 | 未认证 GitHub API 每小时只有 60 次 | 加载 `~/.config/personal-agents/github.env` 的只读 token；先试一次，过期或被组织拒绝（vllm-project 不收有效期超过 366 天的 token）就弃用，退回未认证 |
 
@@ -138,11 +169,11 @@ run_claude 1200 "按 .claude/skills/<agent>.md 执行..."   # 带看门狗调 cl
 ## 🚀 新增一个 Agent（工程范式）
 
 1. 建目录 `<name>-agent/`，写 `run.sh`（**必须 source `../scripts/_env.sh`**）+ `agent.py`
-2. 写 skill：`.claude/skills/<name>.md`，定义信息源、步骤、输出格式
+2. 写 skill：`.agents/skills/<name>/SKILL.md`，含 `name` / `description` frontmatter，定义信息源、步骤、输出格式
 3. 要发邮件？复用 `scripts/send_mail.py`（不要各自实现）
 4. 装定时：`scripts/install-schedule.sh <name>-agent --at HH:MM`（launchd，**不要用 crontab**）
 5. 写 agent 自己的 README（参考 [ai-infra-agent/README.md](./ai-infra-agent/README.md)）
-6. 登记顶层：更新本文件的 Agents 表 + [CLAUDE.md](./CLAUDE.md) 的 skills 列表
+6. 登记顶层：更新本文件的 Agents 表 + [AGENTS.md](./AGENTS.md) 的 skills 列表
 
 ## 🔍 常用操作
 
@@ -175,7 +206,7 @@ scripts/install-schedule.sh ai-infra-agent --uninstall  # 暂停调度
 ## 📎 依赖
 
 - **macOS** —— 定时用 launchd；Linux 需改用 systemd timer（`install-schedule.sh` 只支持 launchd）
-- **Claude Code CLI** —— 已登录。原生二进制，**不依赖 node**
+- **Agent CLI** —— 安装并登录所选的 Codex 或 Claude CLI。Codex 用 `codex login status` 检查登录
 - **Python 3.9+** —— 全部只用标准库，**不需要 pip 装任何包**（系统自带的 `/usr/bin/python3` 就够）
 - **Node** —— 本仓当前没有 agent 需要它；`_env.sh` 仍会按 nvm → Homebrew 探测，留给以后用 npm 工具的 agent
 - 具体 agent 的额外依赖（如 SMTP 凭证）见各 agent 的 README

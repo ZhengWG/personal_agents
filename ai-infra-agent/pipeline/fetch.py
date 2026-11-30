@@ -2,7 +2,7 @@
 """Robust ingestion for the daily-ai-infra agent.
 
 Fetches AI-inference-infra signal from free APIs/feeds and prints normalized
-JSON to stdout (per-source counts to stderr). Claude consumes the JSON and does
+JSON to stdout (per-source counts to stderr). Codex consumes the JSON and does
 the smart part (relevance filtering, value summaries, clustering, TL;DR).
 
 Sources: GitHub (PRs via batched search + releases), arXiv (cs.LG/DC/AR/PF/CL/OS,
@@ -460,7 +460,7 @@ def _rss_items(xml: bytes) -> list[dict]:
 
 
 # LMSYS/SGLang 博客没有 RSS，页面是 Next.js 前端渲染 —— WebFetch 抓到的是空壳，
-# 每天都失败、要 Claude 临场想办法。但服务端把文章列表以 JSON 内嵌在
+# 每天都失败、要 Codex 临场想办法。但服务端把文章列表以 JSON 内嵌在
 # self.__next_f 数据块里，直接解析它就稳定了。
 LMSYS_POST = re.compile(
     r'\{"slug":"(?P<slug>[^"]+)","title":"(?P<title>(?:[^"\\]|\\.)*)"'

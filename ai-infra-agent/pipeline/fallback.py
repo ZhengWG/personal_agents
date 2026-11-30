@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """超时兜底报告 —— 不依赖模型，把已抓到的 JSON 直接转成带链接的 Markdown。
 
-用途：claude 被看门狗杀掉时，抓取阶段的产物其实已经落盘了（/tmp/ai-infra-<date>.json）。
+用途：codex 被看门狗杀掉时，抓取阶段的产物其实已经落盘了（/tmp/ai-infra-<date>.json）。
 与其发一封"失败"邮件、把一整天的料连同 dedup 状态一起浪费掉，不如把原始条目发出去。
 质量当然不如模型总结过的（没有价值化一句话、没有归类、没有 TL;DR），但**有链接、能读、
 不丢信息**，而且明确标注了它是降级产物。
@@ -58,7 +58,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--from", dest="src", default=None)
     ap.add_argument("--discover", default=None)
-    ap.add_argument("--reason", default="claude 未能在超时前完成总结")
+    ap.add_argument("--reason", default="codex 未能在超时前完成总结")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 

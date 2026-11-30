@@ -1,3 +1,4 @@
+import os
 import pathlib
 import subprocess
 import sys
@@ -7,11 +8,15 @@ from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
-from pipeline import tasks
+from pipeline import paths, report, resolve, tasks
 
 
 class MirrorTests(unittest.TestCase):
     def setUp(self):
+        # Keep global Git tracing from writing into temporary repos after cleanup.
+        tracing = mock.patch.dict(os.environ, {"GIT_TRACE2_EVENT": "0"})
+        tracing.start()
+        self.addCleanup(tracing.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.repo = pathlib.Path(self.tmp.name)
@@ -111,6 +116,64 @@ class MirrorTests(unittest.TestCase):
                             result = entry["push"]
                     self.assertEqual(result["done"], ready)
                     self.assertEqual(events, ["mirror", "push"] if ready else ["mirror"])
+
+    def test_tracker_and_release_publish_without_rebuilding_main_daily(self):
+        sandbox = tempfile.TemporaryDirectory()
+        self.addCleanup(sandbox.cleanup)
+        root = pathlib.Path(sandbox.name)
+        remote = root / "ant.git"
+        subprocess.run(["git", "init", "--bare", "-q", str(remote)], check=True)
+        self.git("remote", "add", "ant", str(remote))
+        self.git("tag", "v1.0.0", self.old)
+        (self.repo / "ant.py").write_text("ANT_FEATURE = True\n")
+        self.commit()
+        delta = self.git("rev-parse", "HEAD")
+        self.git("push", "-q", "ant", delta + ":refs/heads/public_tracker",
+                 self.old + ":refs/heads/public_tracker_daily",
+                 self.old + ":refs/heads/ant/releases/v1.0.0")
+        self.git("checkout", "-q", "--detach", self.old)
+        (self.repo / "upstream.py").write_text("UPSTREAM_FEATURE = True\n")
+        self.commit()
+        main = self.git("rev-parse", "HEAD")
+        self.git("update-ref", "refs/remotes/origin/main", main)
+        before = self.git("status", "--porcelain")
+
+        cfg = paths.load_config()
+        for configured in cfg["repos"]:
+            with self.subTest(repo=configured["name"]):
+                repo_cfg = dict(configured, repo=str(self.repo),
+                                worktree=str(root / configured["name"]),
+                                playbook_dir=str(root / "playbook"), playbook_files=[],
+                                oss_mirror=None)
+                with mock.patch.object(tasks.g, "fetch", return_value={}), \
+                     mock.patch.object(resolve, "lease_holder", return_value=None):
+                    result = tasks.run_repo(cfg, repo_cfg)
+                self.assertIsNone(result["error"], result)
+                self.assertEqual([t["name"] for t in result["tasks"]], ["tracker", "release"])
+                tracker, release = result["tasks"]
+                self.assertEqual(tracker["status"], "clean", tracker)
+                self.assertTrue(tracker["push"]["done"], tracker["push"])
+                self.assertEqual(release["source_ref"], tracker["head"])
+                self.assertTrue(release["verified"], release)
+                self.assertTrue(release["push"]["done"], release["push"])
+                remote_tracker = self.git("rev-parse", "ant/public_tracker")
+                remote_release = self.git("rev-parse", "ant/ant/releases/v1.0.0-daily")
+                self.git("merge-base", "--is-ancestor", main, remote_tracker)
+                self.assertEqual(self.git("show", remote_release + ":ant.py"), "ANT_FEATURE = True")
+                self.assertEqual(self.git("diff", "--name-only", self.old, remote_release), "ant.py")
+                self.assertEqual(self.git("rev-parse", "ant/public_tracker_daily"), self.old)
+                self.assertEqual(self.git("rev-parse", "ant/ant/releases/v1.0.0"), self.old)
+                self.assertEqual(self.git("rev-parse", "HEAD"), main)
+                self.assertEqual(self.git("status", "--porcelain"), before)
+
+                # Persisted sessions from the removed task must not enter a new report.
+                run = {"date": "2026-11-19", "repos": [result], "resolve": {
+                    configured["name"] + "/daily": {"candidate": "legacy-daily-candidate"},
+                    configured["name"] + "/release": {"candidate": "release-candidate",
+                                                       "state": "finished"}}}
+                body = report.render(run)
+                self.assertNotIn("legacy-daily-candidate", body)
+                self.assertIn("release-candidate", body)
 
 
 if __name__ == "__main__":

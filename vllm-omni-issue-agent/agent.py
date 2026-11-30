@@ -6,7 +6,7 @@
     agent.py issue <号>                  拉一个 issue 的正文和全部评论到 state/issues/<号>.md
     agent.py triage add <号> --verdict fix|maybe|skip --cards K --model M --effort S|M|L --reason "…"
     agent.py triage list
-    agent.py render                     用当前候选 + 分诊重新渲染报告（保留 Claude 写的分析）
+    agent.py render                     用当前候选 + 分诊重新渲染报告（保留 Codex 写的分析）
     agent.py notify                     macOS 通知
     agent.py status                     配置 + 上一轮摘要
 
@@ -22,7 +22,7 @@
     agent.py pod exec -- <短命令>        同步跑，不放卡
     agent.py pod status | gpus | down [--keep|--stale] | template --from <参考对象>
 
-只做机械动作：能不能修、怎么修由 Claude 按 .claude/skills/vllm-omni-issue.md 判断。
+只做机械动作：能不能修、怎么修由 Codex 按 .agents/skills/vllm-omni-issue/SKILL.md 判断。
 不推送、不在 GitHub 上评论 / 认领 / 开 PR。
 """
 import argparse
@@ -306,7 +306,7 @@ def main():
     q = pv.add_parser("run")
     q.add_argument("--gpu", action="store_true", help="跑的时候放卡给这条命令用")
     q.add_argument("--no-sync", action="store_true", help="不先同步 worktree（另一条命令还在跑时用）")
-    q.add_argument("--wait", type=int, default=540, help="最多等几秒（默认卡在 Bash 工具 10 分钟以内）")
+    q.add_argument("--wait", type=int, default=540, help="最多等几秒（默认 540，未完成时可继续 pod wait）")
     q.add_argument("command", nargs=argparse.REMAINDER)
     q = pv.add_parser("prep")
     q.add_argument("--model", action="append", default=[])

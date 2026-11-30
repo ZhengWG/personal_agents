@@ -1,7 +1,7 @@
 """把一轮演练的结构化结果渲染成人能看的 Markdown。
 
-报告分两半：**事实**（本文件生成，纯机械，claude 挂了也有）和
-**分析**（Claude 按 ant-release-rebase skill 追加到末尾的占位区）。
+报告分两半：**事实**（本文件生成，纯机械，codex 挂了也有）和
+**分析**（Codex 按 ant-release-rebase skill 追加到末尾的占位区）。
 分开的理由：事实部分必须每天都在，判断部分允许缺失。
 """
 import re
@@ -25,7 +25,7 @@ STATUS_TEXT = {
 }
 
 ANALYSIS_MARKER = "<!-- claude-analysis -->"
-ANALYSIS_PLACEHOLDER = "_（这一节由 Claude 按 ant-release-rebase skill 填写；为空说明这一轮没跑到分析步骤。）_"
+ANALYSIS_PLACEHOLDER = "_（这一节由 Codex 按 ant-release-rebase skill 填写；为空说明这一轮没跑到分析步骤。）_"
 
 
 def _badge(status):
@@ -283,7 +283,7 @@ def _resolve_section(out, sessions):
             len(sess.get("handoffs", [])),
             "`%s`" % sess["candidate"] if sess.get("candidate") else "—", acell))
     out.append("")
-    out.append("> 候选分支**没有推送**，只在本地。`git log <候选分支>` / "
+    out.append("> 候选分支保存在本地；远端更新结果以各任务的「推送」记录为准。`git log <候选分支>` / "
                "`git diff <tag>..<候选分支>` 可以直接检视。")
     out.append("")
 
@@ -400,7 +400,11 @@ def render(run):
         for task in repo.get("tasks", []):
             _task_block(out, repo, task)
 
-    _resolve_section(out, run.get("resolve") or {})
+    active_keys = {"%s/%s" % (repo["name"], task["name"])
+                   for repo in run.get("repos", []) for task in repo.get("tasks", [])}
+    sessions = {key: sess for key, sess in (run.get("resolve") or {}).items()
+                if key in active_keys}
+    _resolve_section(out, sessions)
 
     prom = promotable(run)
     if prom:

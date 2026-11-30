@@ -208,7 +208,7 @@ def rebase_head(cwd):
 
 
 def conflict_excerpt(cwd, path, max_lines=60):
-    """截出文件里的冲突段落，给 Claude 看的。整文件太大，只取 <<<<<<< 到 >>>>>>> 之间。"""
+    """截出文件里的冲突段落，给 Codex 看的。整文件太大，只取 <<<<<<< 到 >>>>>>> 之间。"""
     full = os.path.join(cwd, path)
     try:
         with open(full, encoding="utf-8", errors="replace") as fh:

@@ -1,6 +1,6 @@
 """把候选清单 + 分诊结论渲染成 Markdown。
 
-报告分两半：**事实**（本文件生成，Claude 挂了也有）和**分析**（Claude 写在
+报告分两半：**事实**（本文件生成，Codex 挂了也有）和**分析**（Codex 写在
 ANALYSIS_MARKER 之后）。render 重写整个文件时要把分析原样留住。
 """
 import os
@@ -8,7 +8,7 @@ import os
 from . import triage
 
 ANALYSIS_MARKER = "<!-- claude-analysis -->"
-ANALYSIS_PLACEHOLDER = "_（这一节由 Claude 按 vllm-omni-issue skill 填写；为空说明这一轮没跑到分诊步骤。）_"
+ANALYSIS_PLACEHOLDER = "_（这一节由 Codex 按 vllm-omni-issue skill 填写；为空说明这一轮没跑到分诊步骤。）_"
 
 STATUS_TEXT = {
     "unclaimed": "未认领",
@@ -111,21 +111,22 @@ def render(cands, tri, max_cards):
 
 
 def keep_analysis(target, body):
-    """重写报告时，Claude 已写的分析原样留住（vllm-rebase 10-09 到 10-13 天天被冲掉过）。"""
+    """重写报告时，Codex 已写的分析原样留住（vllm-rebase 10-09 到 10-13 天天被冲掉过）。"""
     if not os.path.exists(target):
         return body
     with open(target, encoding="utf-8") as fh:
         old = fh.read()
     _, sep, kept = old.partition(ANALYSIS_MARKER)
     kept = kept.strip()
-    if not sep or not kept or kept == ANALYSIS_PLACEHOLDER:
+    if not sep or not kept or kept in (ANALYSIS_PLACEHOLDER,
+                                       ANALYSIS_PLACEHOLDER.replace("Codex", "Claude")):
         return body
     head, sep, _ = body.partition(ANALYSIS_MARKER)
     return "%s%s\n\n%s\n" % (head, sep, kept)
 
 
 def issue_markdown(issue, events, found, status):
-    """issue 正文 + 全部评论 + 认领判断，给 Claude 读的。issue 可以是 search 结果里的条目。"""
+    """issue 正文 + 全部评论 + 认领判断，给 Codex 读的。issue 可以是 search 结果里的条目。"""
     lines = ["# #%d %s" % (issue["number"], issue["title"]), "",
              "- 链接：%s" % issue["html_url"],
              "- 作者：@%s，开于 %s，状态 %s" % ((issue.get("user") or {}).get("login"),

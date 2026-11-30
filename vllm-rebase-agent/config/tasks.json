@@ -4,7 +4,7 @@
   "worktree_root": "~/.cache/vllm-rebase-agent",
 
   "_push_note": "全局开关优先级最高：false 时无论各 task 的 push.enabled 写什么都不推。",
-  "_after_resolve_note": "after_resolve 决定「Claude 解完冲突的产物」能不能自动推（agent.py push）。daily/release 是一次性演练分支，每天 force 覆盖，解错了明天自动重来，所以可以自动推；tracker 是 merge 节点，解法会沉进 public_tracker 的历史、成为往后每轮 rebase 的 delta 来源，错一次天天带着，所以永远人工。无论这里写什么，有低自信解法或交人工的任务都不推。",
+  "_after_resolve_note": "after_resolve 决定「Codex 解完冲突的产物」能不能自动推（agent.py push）。release 是一次性演练分支，每天 force 覆盖，解错了明天自动重来，所以可以自动推；tracker 是 merge 节点，解法会沉进 public_tracker 的历史、成为往后每轮 rebase 的 delta 来源，错一次天天带着，所以永远人工。无论这里写什么，有低自信解法或交人工的任务都不推。",
   "push_enabled": true,
 
   "notify": { "macos": true },
@@ -29,18 +29,9 @@
         "push": { "enabled": true, "force": false, "ref": "public_tracker", "after_resolve": false }
       },
       {
-        "name": "daily",
-        "kind": "rebase",
-        "desc": "把 Ant delta rebase 到最新社区 main",
-        "onto": "@main",
-        "source": "@tracker_result",
-        "source_fallback": "@delta_source",
-        "push": { "enabled": true, "force": true, "ref": "public_tracker_daily", "after_resolve": true }
-      },
-      {
         "name": "release",
         "kind": "rebase",
-        "desc": "把 Ant delta rebase 到最新 RC tag（release 分支预演）",
+        "desc": "把 Ant delta rebase 到最新 release tag（含 RC，release 分支预演）",
         "onto": "@latest_rc",
         "source": "@tracker_result",
         "source_fallback": "@delta_source",
@@ -54,11 +45,11 @@
       "name": "vllm-ant",
       "repo": "/Users/zheng/Projects/workspaces/vllm-ant",
       "_oss_mirror_note": "推送前先同步候选 SHA 的 cmake 依赖并核对钩子，失败就不推；push 会立即触发 CI，推完才上传会有缺包窗口。独立 mirror 命令复核所有配置分支。omni 没有 cmake 构建，不需要这一项。",
-      "_oss_mirror_refs_note": "daily 和 release 必须都同步，而且它们钉的版本不一样：daily 的 base 是社区 main，release 的 base 是 RC tag，上游在 tag 之后升过依赖时两边就分叉（2026-10-26 实测 daily 钉 08200307、release 钉 a7a92773）。早先只配了 daily，于是 release 的那个包一直没传、CI 一直挂，还被误判成「CI 缓存了旧 manifest」。release 的 ref 名含 RC 号，每出一个新 RC 就是一个新分支，所以这里按模式匹配而不是写死。",
+      "_oss_mirror_refs_note": "tracker 与 release 的基线不同，钉定的依赖版本可能不同，必须分别同步；release 名随 tag 变化，按模式匹配。",
       "oss_mirror": {
         "script": "tools/mirror_cmake_deps.py",
-        "_refs_note": "要和 .tracker_wheel.aci.yml 的触发分支对齐 —— 它同时监听 ^public_tracker$ 和 ^public_tracker_daily$，早先只同步 daily，public_tracker 自己的构建全靠两者钉定版本碰巧相同（2026-11-05 发现）。",
-        "refs": ["public_tracker", "public_tracker_daily", "ant/releases/*-daily"],
+        "_refs_note": "只维护当前自动任务对应的分支；历史 public_tracker_daily 保留，但不再自动重建或周期同步。",
+        "refs": ["public_tracker", "ant/releases/*-daily"],
         "oss_prefix": "oss://antsys-balance-prod/vllm-omni/pkgs/cmake-deps",
         "_ignore_missing_note": "CI 只检查 cmake 的 *_SRC_DIR 依赖；torch 是 pip wheel 走别的路径，上游钉到还没发布的版本时（如 2026-10-22 的 2.14.0+cu129）镜像不了，不该天天报失败把真缺包那天淹掉。",
         "ignore_missing": ["torch"]

@@ -4,12 +4,13 @@
     agent.py run                    # 跑一轮演练，写 state/last-run.json + reports/<date>.md
     agent.py run --repo vllm-ant    # 只跑一个仓库
     agent.py run --no-fetch         # 不抓远端（调试用，基线是本地的）
+    agent.py ci                    # 本地静态检查和 UT
     agent.py render                 # 用上一轮结果重新渲染报告
     agent.py notify                 # 按上一轮结果弹 macOS 通知
     agent.py status                 # 看配置 + 上一轮结果摘要
     agent.py playbook               # 只把各仓库的 skill 抠到 state/playbook/
 
-只做机械动作，不做判断。冲突怎么解由 Claude 读 state/playbook/ 里的
+只做机械动作，不做判断。冲突怎么解由 Codex 读 state/playbook/ 里的
 ant-release-rebase skill 决定，追加到报告的「分析与建议」一节。
 """
 import argparse
@@ -33,6 +34,26 @@ os.environ.setdefault("GIT_SSH_COMMAND", "ssh -o BatchMode=yes -o StrictHostKeyC
 
 def _today():
     return datetime.date.today().isoformat()
+
+
+def cmd_ci(_args):
+    checks = [
+        ["zsh", "-n", "vllm-rebase-agent/run.sh"],
+        ["zsh", "-n", "scripts/_env.sh"],
+        ["ruff", "check", "--isolated", "--select", "F401,F821", "vllm-rebase-agent", "scripts"],
+        [sys.executable, "-m", "unittest", "discover", "-s", "vllm-rebase-agent/tests", "-v"],
+        [sys.executable, "-m", "unittest", "discover", "-s", "scripts/tests", "-v"],
+    ]
+    for command in checks:
+        print("+ " + " ".join(command), flush=True)
+        try:
+            result = subprocess.run(command, cwd=paths.REPO_ROOT, timeout=120)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            print("Local CI failed: %s" % exc, file=sys.stderr)
+            return 1
+        if result.returncode:
+            return result.returncode if result.returncode > 0 else 1
+    return 0
 
 
 def cmd_run(args):
@@ -93,9 +114,9 @@ def _run_one(cfg, repo_cfg, skip_fetch=False):
 
 
 def _keep_analysis(target, body):
-    """render 重写整个报告，Claude 已填的「分析与建议」要原样留住。
+    """render 重写整个报告，Codex 已填的「分析与建议」要原样留住。
 
-    run.sh 在 claude 结束后还会无条件 render 一次刷新事实部分，少了这一步
+    run.sh 在 codex 结束后还会无条件 render 一次刷新事实部分，少了这一步
     就会把当轮刚写好的分析冲成占位符（10-09 到 10-13 每天都发生）。
     """
     if not os.path.exists(target):
@@ -106,7 +127,8 @@ def _keep_analysis(target, body):
     if not sep:
         return body
     kept = kept.strip()
-    if not kept or kept == report.ANALYSIS_PLACEHOLDER:
+    if not kept or kept in (report.ANALYSIS_PLACEHOLDER,
+                            report.ANALYSIS_PLACEHOLDER.replace("Codex", "Claude")):
         return body
     head, sep, _ = body.partition(report.ANALYSIS_MARKER)
     if not sep:
@@ -133,13 +155,13 @@ def cmd_render(args):
 
 
 def cmd_push(args):
-    """把解完冲突的候选树推上去 —— run.sh 在 claude 正常结束后调这一步。
+    """把解完冲突的候选树推上去 —— run.sh 在 codex 正常结束后调这一步。
 
     和 run 阶段的推送是两回事：那一步只能推"机械重放就干净"的任务，而
-    daily/release 从来没干净过。这一步推的是人（Claude）解完之后的产物，
+    release 的重放也可能冲突。这一步推的是 Agent 解完之后的产物，
     所以闸门更严：除了验收全过，还要求没有交人工、没有低自信解法。
 
-    不可逆的一步放在 run.sh 里由脚本调用，而不是让 claude 自己推 ——
+    不可逆的一步放在 run.sh 里由脚本调用，而不是让 codex 自己推 ——
     解冲突的和决定推不推的不该是同一个。
     """
     cfg = paths.load_config()
@@ -193,12 +215,7 @@ def cmd_push(args):
 
 
 def cmd_mirror(args):
-    """把 daily 分支钉定的 cmake 依赖同步到内网 OSS —— run.sh 在推送后调。
-
-    必须跟在推送后面：daily 一旦更新，它钉的依赖版本就可能变，而内网构建只从
-    OSS 取包。这步此前一直是手工的，结果 2026-10-19 到 10-22 流水线挂了三天，
-    报的就是「OSS 镜像缺少 cmake 依赖」。只有配了 oss_mirror 的仓库会做。
-    """
+    """复核配置分支的 CMake 依赖镜像，补齐推送前同步未覆盖的历史遗漏。"""
     cfg = paths.load_config()
     run = paths.load_state()
     todo = [r for r in cfg["repos"] if r.get("oss_mirror")
@@ -412,6 +429,9 @@ def main():
     run.add_argument("--no-push", action="store_true", help="强制关掉推送（配置已开时的保险）")
     run.set_defaults(func=cmd_run)
 
+    ci = sub.add_parser("ci", help="运行本地静态检查和 UT")
+    ci.set_defaults(func=cmd_ci)
+
     render = sub.add_parser("render", help="用上一轮结果重新渲染报告")
     render.add_argument("--date", help="写到哪一天的报告文件")
     render.add_argument("--stdout", action="store_true", help="打到标准输出而不是写文件")
@@ -422,12 +442,12 @@ def main():
     notify.add_argument("--quiet-when-clean", action="store_true", help="全绿就不打扰")
     notify.set_defaults(func=cmd_notify)
 
-    push = sub.add_parser("push", help="推解完冲突的候选树（run.sh 在 claude 成功后调）")
+    push = sub.add_parser("push", help="推解完冲突的候选树（run.sh 在 codex 成功后调）")
     push.add_argument("--task", action="append", help="只推指定任务（可重复）")
     push.add_argument("--dry-run", action="store_true", help="只列出推/不推和原因")
     push.set_defaults(func=cmd_push)
 
-    mir = sub.add_parser("mirror", help="同步 daily 钉定的 cmake 依赖到内网 OSS")
+    mir = sub.add_parser("mirror", help="同步配置分支钉定的 cmake 依赖到内网 OSS")
     mir.add_argument("--repo", action="append", help="只同步指定仓库（可重复）")
     mir.add_argument("--dry-run", action="store_true", help="只打印要同步什么")
     mir.set_defaults(func=cmd_mirror)

@@ -1,6 +1,6 @@
 """每日扫描：搜社区新开的 bug → 逐个读 timeline 判断有没有人在做 → 落 candidates.json。
 
-只做机械筛选。能不能修、值不值得修、要几张卡，是 Claude 分诊时的判断。
+只做机械筛选。能不能修、值不值得修、要几张卡，是 Codex 分诊时的判断。
 """
 import datetime
 import re
